@@ -1,4 +1,6 @@
-# job-hunt-copilot
+<p align="center">
+<img src="docs/readme/hero.svg" width="100%" alt="job-hunt-copilot: Python CLI and Telegram bot that reads public Greenhouse, Lever and Ashby job-board APIs, scores postings 0 to 100 against your profile and prepares a CV, cover letter and LinkedIn note. Human in the loop: it never applies on its own.">
+</p>
 
 [![tests](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
