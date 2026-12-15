@@ -588,8 +588,8 @@ def bot_cmd(
     chat_id = (os.environ.get("TELEGRAM_CHAT_ID") or "").strip()
     if not token or not chat_id:
         err.print(
-            "[red]Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID first[/red] (see README: "
-            "Telegram bot)."
+            "[red]Set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID first[/red] (see "
+            "docs/telegram-bot.md)."
         )
         raise typer.Exit(1)
     try:
