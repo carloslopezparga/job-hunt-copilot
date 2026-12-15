@@ -80,7 +80,7 @@ try {
         }
     }
     if (-not $env:TELEGRAM_BOT_TOKEN -or -not $env:TELEGRAM_CHAT_ID) {
-        throw "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set. See README: Telegram bot, step 3."
+        throw "TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID are not set. See docs/telegram-bot.md, step 3."
     }
 
     # 3) UTF-8 so accents print correctly in the log.
