@@ -1,38 +1,51 @@
 <p align="center">
-<img src="docs/readme/hero.svg" width="100%" alt="job-hunt-copilot: Python CLI and Telegram bot that reads public Greenhouse, Lever and Ashby job-board APIs, scores postings 0 to 100 against your profile and prepares a CV, cover letter and LinkedIn note. Human in the loop: it never applies on its own.">
+<img src="docs/hero.svg" width="100%" alt="job-hunt-copilot: Python CLI and Telegram bot. Reads public Greenhouse, Lever and Ashby job boards, scores every posting 0 to 100 against your profile and drafts a tailored CV, cover letter and LinkedIn note for the best matches. It never applies for you.">
 </p>
 
 [![tests](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 
-A **human-in-the-loop** internship search assistant for an industrial engineering student
-(ETSII-UPM, Madrid, EU citizen) looking for remote internships now and summer/off-cycle 2027
-internships in **AI/tech, quant/trading, investment banking, consulting and fintech**.
-Location priority: **Madrid → rest of Spain / remote from Spain or the EU → EU cities (no visa)
-→ the rest of the world only where a visa is not a blocker**. Applications are prepared in
-**English** (default) and **Spanish**.
+## What it is
 
-It finds postings on public job boards, scores them against your profile, and prepares a
-tailored **CV (PDF)**, a **150–200 word cover letter** and a **LinkedIn note (≤ 300 chars)**
-for each good match. It tracks your pipeline, reminds you to follow up after 7 days, and can
-be driven entirely from **Telegram** (`jobhunt bot`): commands, one message per offer with
-buttons, and a built-in daily search.
+A Python CLI (`jobhunt`) and Telegram bot that reads the public Greenhouse, Lever and Ashby job-board APIs of the employers in `companies.yaml`.\
+It scores every posting 0–100 against your `profile.yaml` with a one-line reason, tracks your pipeline in SQLite and reminds you to follow up after 7 days.\
+For the best matches it drafts a tailored CV (PDF), cover letter and LinkedIn note from your own facts only; **it never applies for you**.
 
-> [!IMPORTANT]
-> **The copilot never applies for you.** It does not submit forms, send emails or messages to
-> employers, or automate LinkedIn in any way (no scraping, no clicks, no bots). It only reads
-> **public, documented job-board APIs**, writes files to your disk and (optionally) messages
-> **your own** Telegram chat. **You** review every document, decide whether to apply, and send
-> it yourself.
->
-> **It never invents or embellishes anything about you.** Every sentence in your CV, letters
-> and messages is assembled from facts you wrote in `profile.yaml`. If your profile is too
-> thin for a 150-word letter, you get a warning, not filler. An optional LLM can rephrase
-> text, but a fact guard throws away any output that adds numbers, names or links.
+## Run it
 
----
+Requires **Python 3.12+**.
 
-## How it works
+```bash
+git clone https://github.com/carloslopezparga/job-hunt-copilot.git
+cd job-hunt-copilot
+python3.12 -m venv .venv && source .venv/bin/activate     # Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
+pip install -e ".[dev]"          # add ,llm for optional LLM polishing: ".[dev,llm]"
+```
+
+Offline demo with the bundled **fictional** fixtures and example profile (no network, no
+personal data):
+
+```bash
+export JOBHUNT_PROFILE=profile.example.yaml
+export JOBHUNT_COMPANIES=tests/fixtures/companies.sample.yaml
+export JOBHUNT_TODAY=2026-10-07          # pin "today" so the fixtures' dates make sense
+
+jobhunt run --fixtures tests/fixtures --prepare --export shortlist.md
+```
+
+With your own profile:
+
+```bash
+jobhunt init             # copies profile.template.yaml -> profile.yaml (git-ignored); fill in every TODO
+jobhunt run --prepare    # discover + score + new matches, with CV, letter and note for each
+jobhunt bot              # Telegram control panel, see "Telegram bot" below
+```
+
+All commands: `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`,
+`bot`, `status`, `followups`, `export` (`jobhunt --help`). Lint and tests: see
+[Development](#development).
+
+## Architecture
 
 ```mermaid
 flowchart LR
@@ -57,41 +70,48 @@ flowchart LR
     T --> F[followups after 7 days]
 ```
 
-| Module | What it does |
+| Layer | Code (`src/jobhunt/`) | Built with |
+| --- | --- | --- |
+| Sources | `sources/` (`greenhouse`, `lever`, `ashby`, `check`) | Public job-board JSON APIs, standard-library HTTP |
+| Core | `profile.py`, `models.py`, `pipeline.py` | YAML profile, normalized jobs, discover → score → prepare steps |
+| Scoring | `scoring.py`, `location.py`, `languages.py` | Weighted rules and hard caps driven by `profile.yaml` |
+| Tracker | `tracker.py` | SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export |
+| Generation | `generator/` | Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard |
+| Interfaces | `cli.py`, `bot.py`, `notify.py`, `shortlist.py` | Typer CLI, Telegram Bot API (your own chat), markdown shortlist |
+
+## Configuration
+
+Your settings live in `profile.yaml` (git-ignored) and `companies.yaml`. Environment variables,
+by name only; never commit their values:
+
+| Variable | Used for |
 | --- | --- |
-| `profile.yaml` | Your single source of truth: education, experience, projects, languages (real CEFR level + certificate only if you hold it), skills, sector motivations, role/sector/location/date preferences and work authorization. Git-ignored. |
-| `src/jobhunt/sources/` | Connectors for the public **Greenhouse**, **Lever** and **Ashby** job-board APIs behind one `JobSource` interface; `check.py` verifies boards before you rely on them. |
-| `src/jobhunt/location.py` | Splits multi-location strings, recognises cities/countries/regions (EN/ES), remote/hybrid markers and whether a place needs a visa you lack; ranks each job into location tiers. |
-| `src/jobhunt/scoring.py` | Scores each job 0–100 with configurable weights and a one-line explanation; location levels; hard caps (availability, contract, language); filters duplicates; re-scores automatically when the profile or the rules change. |
-| `src/jobhunt/languages.py` | Detects language requirements in postings ("Italian Fluent", "Portuguese speaking", "French Market") and compares them with your profile. |
-| `src/jobhunt/generator/` | Tailors your profile to the job (ranks *your* bullets/projects/skills), renders Jinja2 templates (EN/ES) and a reportlab PDF CV. Optional LLM polishing; works fully without one. |
-| `src/jobhunt/tracker.py` | SQLite pipeline: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), full history, 7-day follow-up reminders, CSV export. |
-| `src/jobhunt/bot.py`, `notify.py` | The Telegram bot (long polling, commands, buttons, daily search) and the notification client (your own bot and chat; credentials only from environment variables). |
-| `src/jobhunt/cli.py` | Typer CLI: `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`, `bot`, `status`, `followups`, `export`. |
+| `JOBHUNT_PROFILE` | Profile file (same as `--profile`) |
+| `JOBHUNT_COMPANIES` | Employer list (same as `--companies`) |
+| `JOBHUNT_DB` | SQLite tracker file (same as `--db`) |
+| `JOBHUNT_OUTPUT` | Folder for prepared material (same as `--out`) |
+| `JOBHUNT_TODAY` | Pins today's date, for demos and tests |
+| `JOBHUNT_BOT_DAILY_AT` | Time of the bot's daily search (same as `jobhunt bot --daily-at`) |
+| `JOBHUNT_LLM_MODEL` | Model used by the optional LLM polishing |
+| `ANTHROPIC_API_KEY` | Secret. Only for `--llm anthropic`; read by the `anthropic` SDK |
+| `TELEGRAM_BOT_TOKEN` | Secret. Your own bot, for `jobhunt bot` and `--notify telegram` |
+| `TELEGRAM_CHAT_ID` | Your own chat, the only one the bot answers |
 
-## Installation
+## What it never does
 
-Requires **Python 3.12+**.
+> [!IMPORTANT]
+> **The copilot never applies for you.** It does not submit forms, send emails or messages to
+> employers, or automate LinkedIn in any way (no scraping, no clicks, no bots). It only reads
+> **public, documented job-board APIs**, writes files to your disk and (optionally) messages
+> **your own** Telegram chat. **You** review every document, decide whether to apply, and send
+> it yourself.
+>
+> **It never invents or embellishes anything about you.** Every sentence in your CV, letters
+> and messages is assembled from facts you wrote in `profile.yaml`. If your profile is too
+> thin for a 150-word letter, you get a warning, not filler. An optional LLM can rephrase
+> text, but a fact guard throws away any output that adds numbers, names or links.
 
-```bash
-git clone https://github.com/carloslopezparga/job-hunt-copilot.git
-cd job-hunt-copilot
-python3.12 -m venv .venv && source .venv/bin/activate     # Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"          # add ,llm for optional LLM polishing: ".[dev,llm]"
-```
-
-## Try it offline in 30 seconds
-
-The repo ships realistic API fixtures for three **fictional** companies and a **fictional**
-example profile, so you can see the whole pipeline without network access or personal data:
-
-```bash
-export JOBHUNT_PROFILE=profile.example.yaml
-export JOBHUNT_COMPANIES=tests/fixtures/companies.sample.yaml
-export JOBHUNT_TODAY=2026-10-07          # pin "today" so the fixtures' dates make sense
-
-jobhunt run --fixtures tests/fixtures --prepare --export shortlist.md
-```
+---
 
 ## Usage
 
@@ -456,6 +476,8 @@ src/jobhunt/
   shortlist.py, notify.py    markdown shortlist, Telegram
   cli.py                     Typer commands
 tests/                       pytest suite + JSON fixtures in tests/fixtures/
+docs/hero.svg                README banner, generated by .design/build_hero.py
+.design/                     design tokens and rules (DESIGN.md), how to rebuild assets (README.md)
 ```
 
 ## Development
