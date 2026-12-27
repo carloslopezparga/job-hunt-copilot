@@ -90,13 +90,12 @@ end-to-end demo.
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    J["Job boards"] --> T[("Tracker")]
-    T <--> S["Score"]
-    T -- drafts --> Y(["You decide"])
-    Y -- status --> T
-```
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/flow-tall-dark.svg">
+  <source media="(max-width: 600px)" srcset="docs/readme/flow-tall-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/flow-wide-dark.svg">
+  <img src="docs/readme/flow-wide-light.svg" width="100%" alt="Flow: job boards (Greenhouse, Lever, Ashby) feed a tracker in SQLite; each posting gets a score from 0 to 100; the best ones become drafts of CV, letter and note; you review, decide and apply; status and follow-ups go back to the tracker.">
+</picture>
 
 New matches can also reach your own Telegram chat, and `jobhunt add` records the offers you find by hand.
 
@@ -114,18 +113,16 @@ File-by-file layout: [docs/project-layout.md](docs/project-layout.md).
 Your settings live in `profile.yaml` (git-ignored) and `companies.yaml`. Environment variables,
 by name only; never commit their values:
 
-| Variable | Used for |
-| --- | --- |
-| `JOBHUNT_PROFILE` | Profile file (same as `--profile`) |
-| `JOBHUNT_COMPANIES` | Employer list (same as `--companies`) |
-| `JOBHUNT_DB` | SQLite tracker file (same as `--db`) |
-| `JOBHUNT_OUTPUT` | Folder for prepared material (same as `--out`) |
-| `JOBHUNT_TODAY` | Pins today's date, for demos and tests |
-| `JOBHUNT_BOT_DAILY_AT` | Time of the bot's daily search (same as `jobhunt bot --daily-at`) |
-| `JOBHUNT_LLM_MODEL` | Model used by the optional LLM polishing |
-| `ANTHROPIC_API_KEY` | Secret. Only for `--llm anthropic`; read by the `anthropic` SDK |
-| `TELEGRAM_BOT_TOKEN` | Secret. Your own bot, for `jobhunt bot` and `--notify telegram` |
-| `TELEGRAM_CHAT_ID` | Your own chat, the only one the bot answers |
+- `JOBHUNT_PROFILE`: profile file (same as `--profile`).
+- `JOBHUNT_COMPANIES`: employer list (same as `--companies`).
+- `JOBHUNT_DB`: SQLite tracker file (same as `--db`).
+- `JOBHUNT_OUTPUT`: folder for prepared material (same as `--out`).
+- `JOBHUNT_TODAY`: pins today's date, for demos and tests.
+- `JOBHUNT_BOT_DAILY_AT`: time of the bot's daily search (same as `jobhunt bot --daily-at`).
+- `JOBHUNT_LLM_MODEL`: model used by the optional LLM polishing.
+- `ANTHROPIC_API_KEY`: secret. Only for `--llm anthropic`; read by the `anthropic` SDK.
+- `TELEGRAM_BOT_TOKEN`: secret. Your own bot, for `jobhunt bot` and `--notify telegram`.
+- `TELEGRAM_CHAT_ID`: your own chat, the only one the bot answers.
 
 Default scoring weights (`DEFAULT_WEIGHTS` in `src/jobhunt/scoring.py`; tune them in
 `profile.yaml → scoring.weights`): role 20, contract 20, location 20, skills 15, sector 10,
