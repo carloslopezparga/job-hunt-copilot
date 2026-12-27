@@ -1,16 +1,28 @@
-<p align="center">
-<img src="docs/hero.svg" width="100%" alt="job-hunt-copilot: Python CLI and Telegram bot. Reads public Greenhouse, Lever and Ashby job boards, scores every posting 0 to 100 against your profile and drafts a tailored CV, cover letter and LinkedIn note for the best matches. It never applies for you.">
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/banner-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/banner-light.webp">
+  <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.avif">
+  <source type="image/avif" srcset="docs/readme/banner-light.avif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp">
+  <img src="docs/readme/banner-light.webp" width="100%" alt="Job postings leave a cabinet with three drawers, ride a rail through a scanning ring, and only the good match reaches the drafts tray; the others drop into an orange bin.">
+</picture>
+
+# Job Hunt Copilot
+
+**Reads public job boards, scores every posting against your profile and drafts the application. You decide, and you send it.**
 
 [![tests](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-## What it is
+## What it does
 
-A Python CLI (`jobhunt`) and Telegram bot that reads the public Greenhouse, Lever and Ashby job-board APIs of the employers in `companies.yaml`.\
-It scores every posting 0–100 against your `profile.yaml` with a one-line reason, tracks your pipeline in SQLite and reminds you to follow up after 7 days.\
-For the best matches it drafts a tailored CV (PDF), cover letter and LinkedIn note from your own facts only; **it never applies for you**.
+1. **Finds.** Reads the public Greenhouse, Lever and Ashby job-board APIs of the employers in `companies.yaml`.
+2. **Scores.** Rates each posting from 0 to 100 against your `profile.yaml`, with one line that says why.
+3. **Drafts.** For the best matches, writes a tailored CV (PDF), a cover letter and a LinkedIn note, using only facts you wrote.
+4. **Follows up.** Tracks everything in SQLite and reminds you after 7 days.
+
+It works from the command line (`jobhunt`) or from a Telegram bot.
 
 > [!IMPORTANT]
 > **The copilot never applies for you.** It does not submit forms, send emails or messages to
@@ -147,3 +159,7 @@ chat id: [docs/telegram-bot.md → Set it up](docs/telegram-bot.md#set-it-up).
 ## License
 
 [MIT](LICENSE) © 2026 Carlos López Parga.
+
+---
+
+<sub>By <a href="https://github.com/carloslopezparga">Carlos López Parga</a> · <a href="https://www.linkedin.com/in/carloslopezparga">LinkedIn</a> · the picture is a <a href="https://github.com/carloslopezparga/carloslopezparga/tree/main/scripts/blender">Blender scene written in Python</a></sub>
