@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 830 262" width="830" height="262" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" text-anchor="middle">
+<path d="M188 135L228 135" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M228 135L220 130.5L220 139.5Z" fill="#9198a1"/>
+<path d="M311 62L311 104" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M311 104L306.5 96L315.5 96Z" fill="#9198a1"/>
+<path d="M311 62L315.5 70L306.5 70Z" fill="#9198a1"/>
+<path d="M394 135L442 135" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M442 135L434 130.5L434 139.5Z" fill="#9198a1"/>
+<path d="M608 135L656 135" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M656 135L648 130.5L648 139.5Z" fill="#9198a1"/>
+<path d="M741 166L741 217Q741 226 732 226L320 226Q311 226 311 217L311 166" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M311 166L315.5 174L306.5 174Z" fill="#9198a1"/>
+<rect x="448.655" y="216" width="154.69" height="20" fill="#0d1117"/><text x="526" y="230.5" font-size="13" fill="#9198a1">status and follow-ups</text>
+<rect x="4.75" y="104.75" width="182.5" height="60.5" rx="7" fill="#151b23" stroke="#ff6a2b" stroke-width="1.5"/>
+<text x="96" y="131.5" font-size="15" font-weight="600" fill="#f0f6fc">Job boards</text>
+<text x="96" y="149.5" font-size="13" fill="#9198a1">Greenhouse, Lever, Ashby</text>
+<rect x="228.75" y="104.75" width="164.5" height="60.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="311" y="131.5" font-size="15" font-weight="600" fill="#f0f6fc">Tracker</text>
+<text x="311" y="149.5" font-size="13" fill="#9198a1">SQLite</text>
+<rect x="228.75" y="6.75" width="164.5" height="54.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="311" y="30.5" font-size="15" font-weight="600" fill="#f0f6fc">Score</text>
+<text x="311" y="48.5" font-size="13" fill="#9198a1">0 to 100, and why</text>
+<rect x="442.75" y="104.75" width="164.5" height="60.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="525" y="131.5" font-size="15" font-weight="600" fill="#f0f6fc">Drafts</text>
+<text x="525" y="149.5" font-size="13" fill="#9198a1">CV, letter, note</text>
+<rect x="656.75" y="104.75" width="168.5" height="60.5" rx="7" fill="#151b23" stroke="#3fd0e0" stroke-width="1.5"/>
+<text x="741" y="131.5" font-size="15" font-weight="600" fill="#f0f6fc">You</text>
+<text x="741" y="149.5" font-size="13" fill="#9198a1">review, decide, apply</text>
+</svg>
