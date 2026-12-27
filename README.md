@@ -43,9 +43,11 @@ Requires **Python 3.12+**.
 ```bash
 git clone https://github.com/carloslopezparga/job-hunt-copilot.git
 cd job-hunt-copilot
-python3.12 -m venv .venv && source .venv/bin/activate     # Windows: py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1
-pip install -e ".[dev]"          # add ,llm for optional LLM polishing: ".[dev,llm]"
+python3.12 -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
 ```
+
+On Windows, the third line is `py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1`. For the optional LLM polishing, install `".[dev,llm]"`.
 
 Offline demo with the bundled **fictional** fixtures and example profile (no network, no
 personal data):
@@ -61,8 +63,8 @@ jobhunt run --fixtures tests/fixtures --prepare --export shortlist.md
 With your own profile:
 
 ```bash
-jobhunt init             # copies profile.template.yaml -> profile.yaml (git-ignored); fill in every TODO
-jobhunt run --prepare    # discover + score + new matches, with CV, letter and note for each
+jobhunt init             # creates profile.yaml (git-ignored): fill in every TODO
+jobhunt run --prepare    # find, score and draft the new matches
 jobhunt bot              # Telegram control panel: docs/telegram-bot.md
 ```
 
@@ -77,9 +79,11 @@ day by itself) or schedule `jobhunt run` with the
 ### Lint and tests
 
 ```bash
-pytest                 # connectors (fixtures + local HTTP server), location, scoring, tracker, generator, run/Telegram bot (simulated Telegram client), scoring on real postings, CLI
+pytest
 ruff check src tests && ruff format --check src tests
 ```
+
+The tests cover the connectors (against fixtures and a local HTTP server), location, scoring (also on real postings), tracker, generator, CLI and the Telegram bot (with a simulated client).
 
 CI (GitHub Actions) runs lint, the test suite on Python 3.12 and 3.13, and the offline
 end-to-end demo.
@@ -88,35 +92,22 @@ end-to-end demo.
 
 ```mermaid
 flowchart LR
-    C[companies.yaml] --> D
-    subgraph sources
-      D[discover] --> GH[Greenhouse API]
-      D --> LV[Lever API]
-      D --> AS[Ashby API]
-    end
-    M[jobhunt add<br/>manual offers] --> T
-    D -->|normalized + deduplicated jobs| T[(SQLite tracker)]
-    P[profile.yaml] --> S[score]
-    T --> S -->|0-100 + one-line why| T
-    T --> R[run: new since last run<br/>+ location filters]
-    R --> G[prepare]
-    P --> G
-    G --> O["output/ID-company-role/<br/>cv.pdf · cover_letter.txt · linkedin_note.txt · job.md"]
-    R --> TG[Telegram: your own chat]
-    O -.->|you review & apply yourself| U((You))
-    TG -.-> U
-    U -->|jobhunt status id applied| T
-    T --> F[followups after 7 days]
+    J["<b>Job boards</b><br/>Greenhouse, Lever, Ashby"] --> T[("<b>Tracker</b><br/>SQLite")]
+    P["<b>Your profile</b><br/>profile.yaml"] --> S["<b>Score</b><br/>0 to 100, and why"]
+    T <--> S
+    T --> G["<b>Drafts</b><br/>CV, letter, note"]
+    G --> Y(["<b>You</b> review,<br/>decide and apply"])
+    Y -- "status, follow-ups" --> T
 ```
 
-| Layer | Code (`src/jobhunt/`) | Built with |
-| --- | --- | --- |
-| Sources | `sources/` (`greenhouse`, `lever`, `ashby`, `check`) | Public job-board JSON APIs, standard-library HTTP |
-| Core | `profile.py`, `models.py`, `pipeline.py` | YAML profile, normalized jobs, discover → score → prepare steps |
-| Scoring | `scoring.py`, `location.py`, `languages.py` | Weighted rules and hard caps driven by `profile.yaml` |
-| Tracker | `tracker.py` | SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export |
-| Generation | `generator/` | Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard |
-| Interfaces | `cli.py`, `bot.py`, `notify.py`, `shortlist.py` | Typer CLI, Telegram Bot API (your own chat), markdown shortlist |
+New matches can also reach your own Telegram chat, and `jobhunt add` records the offers you find by hand.
+
+- **Sources**: `sources/` (`greenhouse`, `lever`, `ashby`, `check`). Public job-board JSON APIs, standard-library HTTP.
+- **Core**: `profile.py`, `models.py`, `pipeline.py`. YAML profile, normalized jobs, discover → score → prepare steps.
+- **Scoring**: `scoring.py`, `location.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
+- **Tracker**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export.
+- **Generation**: `generator/`. Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard.
+- **Interfaces**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`. Typer CLI, Telegram Bot API (your own chat), markdown shortlist.
 
 File-by-file layout: [docs/project-layout.md](docs/project-layout.md).
 
