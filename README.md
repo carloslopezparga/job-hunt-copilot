@@ -24,6 +24,15 @@
 
 It works from the command line (`jobhunt`) or from a Telegram bot.
 
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/demo-tall-dark.webp">
+  <source media="(max-width: 600px)" srcset="docs/readme/demo-tall-light.webp">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-wide-dark.webp">
+  <img src="docs/readme/demo-wide-light.webp" width="100%" alt="What a run leaves behind: eleven postings ranked from 91 down to 15, with the best five already prepared, and the CV and the 198-word cover letter written for one of them.">
+</picture>
+
+Real output of the [offline demo](#run-it), with its fictional companies and candidate.
+
 > [!IMPORTANT]
 > **The copilot never applies for you.** It does not submit forms, send emails or messages to
 > employers, or automate LinkedIn in any way (no scraping, no clicks, no bots). It only reads
