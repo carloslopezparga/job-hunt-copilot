@@ -1,0 +1,15 @@
+name: readme
+
+# Links, images, alternative text, weight and layout of the README.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readme:
+    uses: carloslopezparga/carloslopezparga/.github/workflows/readme.yml@main
