@@ -92,12 +92,10 @@ end-to-end demo.
 
 ```mermaid
 flowchart LR
-    J["<b>Job boards</b><br/>Greenhouse, Lever, Ashby"] --> T[("<b>Tracker</b><br/>SQLite")]
-    P["<b>Your profile</b><br/>profile.yaml"] --> S["<b>Score</b><br/>0 to 100, and why"]
-    T <--> S
-    T --> G["<b>Drafts</b><br/>CV, letter, note"]
-    G --> Y(["<b>You</b> review,<br/>decide and apply"])
-    Y -- "status, follow-ups" --> T
+    J["Job boards"] --> T[("Tracker")]
+    T <--> S["Score"]
+    T -- drafts --> Y(["You decide"])
+    Y -- status --> T
 ```
 
 New matches can also reach your own Telegram chat, and `jobhunt add` records the offers you find by hand.
