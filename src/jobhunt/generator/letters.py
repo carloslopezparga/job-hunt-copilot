@@ -11,7 +11,7 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, field
 
-from jinja2 import Environment, PackageLoader, StrictUndefined
+from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 
 from jobhunt.generator.tailoring import (
     TailoredProfile,
@@ -32,7 +32,7 @@ _env = Environment(
     loader=PackageLoader("jobhunt.generator", "templates"),
     undefined=StrictUndefined,
     keep_trailing_newline=False,
-    autoescape=False,  # plain-text output
+    autoescape=select_autoescape(["html"]),  # letters and notes are plain text
 )
 
 _GREETING = {
