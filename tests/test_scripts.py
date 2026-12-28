@@ -46,8 +46,8 @@ def test_start_bot_script_parses(root):
 
 
 def test_no_parameter_needs_to_know_where_the_script_is(root):
-    """`powershell.exe -File` on Windows gives the defaults of the parameters an empty $PSScriptRoot:
-    the scripts died there before their first line. Continuous integration runs them on Windows."""
+    """`powershell.exe -File` on Windows gives the defaults of the parameters an empty
+    $PSScriptRoot, and the scripts died there. Continuous integration runs them on Windows."""
     for script in sorted((root / "scripts").glob("*.ps1")):
         text = script.read_text(encoding="utf-8")
         parameters = text[text.index("param(") : text.index("$ErrorActionPreference")]
