@@ -6,6 +6,7 @@ import dataclasses
 import datetime as dt
 import json
 import shutil
+from pathlib import Path
 
 import pytest
 
@@ -359,7 +360,7 @@ def test_preparar_refuses_when_the_profile_has_todo(world, root):
 def test_preparar_sends_cv_and_cover_letter(world):
     bot, tg, db = world
     press_on(world, f"prep:{job_id(db, 'Strategy Finance')}")
-    names = sorted(path.rsplit("/", 1)[1] for _, path, _ in tg.documents)
+    names = sorted(Path(path).name for _, path, _ in tg.documents)
     assert names == ["cover_letter_en.txt", "cv_en.pdf"]
     assert all("PropHero" in caption for _, _, caption in tg.documents)
     assert status_of(db, "Strategy Finance") == "prepared"

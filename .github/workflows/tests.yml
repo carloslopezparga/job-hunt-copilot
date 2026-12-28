@@ -52,3 +52,51 @@ jobs:
           jobhunt check-boards --fixtures tests/fixtures
           jobhunt report
           jobhunt export output/applications.csv
+
+  # Where it lives: the README installs it like this, and the Task Scheduler starts it like that.
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Install
+        run: |
+          py -3.13 -m venv .venv
+          .venv\Scripts\Activate.ps1
+          pip install -e ".[dev]"
+
+      - name: Test
+        run: .venv\Scripts\python -m pytest -q
+
+      - name: The demo
+        env:
+          JOBHUNT_TODAY: "2026-10-07"
+        run: .venv\Scripts\jobhunt demo --no-open
+
+      # No employers in the list, so it asks nobody: what is tried is the script.
+      - name: The daily run, with the command of the Task Scheduler
+        shell: cmd
+        env:
+          JOBHUNT_PROFILE: profile.example.yaml
+          JOBHUNT_COMPANIES: output\none.yaml
+        run: |
+          if not exist output mkdir output
+          echo companies: [] > output\none.yaml
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_daily.ps1
+          if errorlevel 1 exit /b 1
+          findstr /C:"Shortlist saved" logs\run_*.log || exit /b 1
+          dir output\shortlist_*.md
+
+      # Without a token it says so and leaves: that is as far as it can go here.
+      - name: The bot, with the command of its page
+        shell: cmd
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_bot.ps1
+          findstr /C:"TELEGRAM_CHAT_ID are not set" logs\bot_*.log

@@ -34,7 +34,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepoDir = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoDir = "",
     [string]$DailyAt = "",
     [switch]$NoDaily,
     [int]$RestartDelaySeconds = 15
@@ -42,6 +42,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $exitCode = 1
+# Not as the default of the parameter: there, the PowerShell that comes with Windows leaves
+# $PSScriptRoot empty when a script is started with -File, as the Task Scheduler does.
+if (-not $RepoDir) { $RepoDir = Split-Path -Parent $PSScriptRoot }
 Set-Location -Path $RepoDir
 
 # Single instance per user session.
@@ -92,11 +95,15 @@ try {
     $botArgs = @("bot")
     if ($NoDaily) { $botArgs += "--no-daily" }
     elseif ($DailyAt) { $botArgs += @("--daily-at", $DailyAt) }
+    # The transcript of the PowerShell that comes with Windows only keeps what goes through its
+    # pipeline, so the output is sent that way. Warnings (stderr) are not errors of the script.
+    $env:PYTHONUNBUFFERED = "1"
+    $ErrorActionPreference = "Continue"
     $quickFailures = 0
     while ($true) {
         $started = Get-Date
         Write-Output ("[{0}] jobhunt {1}" -f (Get-Date -Format s), ($botArgs -join " "))
-        & jobhunt @botArgs
+        & jobhunt @botArgs 2>&1 | ForEach-Object { "$_" }
         $exitCode = $LASTEXITCODE
         if ($exitCode -eq 0) { break }  # stopped on purpose (Ctrl+C)
         if (((Get-Date) - $started).TotalSeconds -lt 30) { $quickFailures++ } else { $quickFailures = 0 }

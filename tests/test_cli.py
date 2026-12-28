@@ -2,7 +2,10 @@ from __future__ import annotations
 
 import csv
 import json
+import os
 import shutil
+import subprocess
+import sys
 
 import pytest
 from typer.testing import CliRunner
@@ -58,6 +61,15 @@ def test_demo_needs_the_repository(tmp_path, monkeypatch):
     result = run("demo")
     assert result.exit_code == 1
     assert not (tmp_path / "output").exists()
+
+
+def test_an_old_alphabet_does_not_stop_a_run(root, tmp_path):
+    """As on Windows when the output goes to a file."""
+    plain = {**os.environ, "PYTHONIOENCODING": "cp1252", "JOBHUNT_OUTPUT": str(tmp_path)}
+    command = [sys.executable, "-c", "from jobhunt.cli import app; app()", "demo", "--no-open"]
+    done = subprocess.run(command, cwd=root, env=plain, capture_output=True, timeout=120)
+    assert done.returncode == 0, done.stderr.decode("cp1252")
+    assert (tmp_path / "demo/report.html").exists()
 
 
 def test_init_creates_profile(env):
@@ -190,7 +202,8 @@ def test_score_rescores_when_profile_changes(env, fixtures_dir, root):
     edited = env / "profile.yaml"
     text = (root / "profile.example.yaml").read_text(encoding="utf-8")
     edited.write_text(
-        text.replace('work_authorization: ["EU"]', 'work_authorization: ["EU", "UK"]')
+        text.replace('work_authorization: ["EU"]', 'work_authorization: ["EU", "UK"]'),
+        encoding="utf-8",
     )
     result = run("--profile", str(edited), "score")
     assert "changed: re-scored every job" in result.output

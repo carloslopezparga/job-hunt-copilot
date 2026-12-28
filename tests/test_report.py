@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 from typer.testing import CliRunner
 
+from jobhunt import report
 from jobhunt.cli import app
 from jobhunt.models import Job
 from jobhunt.pipeline import discover_tracked, prepare_record
@@ -90,6 +91,22 @@ def test_the_page_loads_nothing(tracker, profile, tmp_path):
         code = re.search(rf"<{tag}>(.*?)</{tag}>", html, flags=re.S)[1]
         digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
         assert f"{tag}-src 'sha256-{digest}'" in policy
+
+
+def test_the_script_runs_with_a_windows_checkout(tracker, profile, tmp_path, monkeypatch):
+    plain = report._asset
+
+    def windows(name: str) -> bytes:
+        raw = plain(name)
+        return raw.replace(b"\n", b"\r\n") if name.endswith(".js") else raw
+
+    monkeypatch.setattr(report, "_asset", windows)
+    page, _ = write_report(tracker, profile, TODAY, tmp_path / "r.html")
+    html = page.read_bytes().decode()
+    assert "\r" not in html
+    code = re.search(r"<script>(.*?)</script>", html, flags=re.S)[1]
+    digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
+    assert f"script-src 'sha256-{digest}'" in html
 
 
 def test_postings_cannot_inject_anything(profile, tmp_path):

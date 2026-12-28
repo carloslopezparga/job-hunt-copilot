@@ -1,0 +1,6 @@
+# The same line ends on Windows: the demo is compared with the one that is kept, letter by letter.
+* text=auto eol=lf
+*.pdf binary
+*.woff2 binary
+*.png binary
+*.webp binary

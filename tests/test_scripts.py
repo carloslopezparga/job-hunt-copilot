@@ -45,6 +45,15 @@ def test_start_bot_script_parses(root):
     assert result.returncode == 0, result.stdout + result.stderr
 
 
+def test_no_parameter_needs_to_know_where_the_script_is(root):
+    """`powershell.exe -File` on Windows gives the defaults of the parameters an empty
+    $PSScriptRoot, and the scripts died there. Continuous integration runs them on Windows."""
+    for script in sorted((root / "scripts").glob("*.ps1")):
+        text = script.read_text(encoding="utf-8")
+        parameters = text[text.index("param(") : text.index("$ErrorActionPreference")]
+        assert "$PSScriptRoot" not in parameters, script.name
+
+
 @pytest.fixture
 def fake_repo(tmp_path, root):
     """A throw-away repository whose `jobhunt` is a shell stub that records its arguments."""

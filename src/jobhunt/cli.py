@@ -18,8 +18,10 @@ The copilot never submits applications and never automates LinkedIn.
 from __future__ import annotations
 
 import datetime as dt
+import io
 import os
 import shutil
+import sys
 import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
@@ -85,6 +87,14 @@ def _now() -> dt.datetime:
     return dt.datetime.now()
 
 
+def _keep_writing() -> None:
+    """On Windows, an output that goes to a file or to another program has an alphabet without ✓
+    or →. They come out as "?" there: a run must not stop halfway for a symbol."""
+    for stream in (sys.stdout, sys.stderr):
+        if isinstance(stream, io.TextIOWrapper):
+            stream.reconfigure(errors="replace")
+
+
 def _settings(ctx: typer.Context) -> Settings:
     return ctx.obj
 
@@ -117,6 +127,7 @@ def main(
         Path, typer.Option(envvar="JOBHUNT_OUTPUT", help="Where prepared material is written.")
     ] = Path("output"),
 ) -> None:
+    _keep_writing()
     ctx.obj = Settings(profile=profile, db=db, companies=companies, out=out)
 
 
