@@ -1,4 +1,4 @@
-[← README](../README.md)
+[← README](../README.md) &nbsp;·&nbsp; [En español](CASE_STUDY.es.md)
 
 # What a posting says and what it means
 
