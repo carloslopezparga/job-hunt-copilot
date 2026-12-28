@@ -18,7 +18,8 @@ def _build(root: Path, target: Path) -> None:
 def _content(file: Path) -> str:
     if file.suffix == ".pdf":  # the bytes change with the version of reportlab
         return "\n".join(page.extract_text() for page in PdfReader(file).pages)
-    return file.read_text(encoding="utf-8")
+    # The page says where the drafts are, and Windows writes that folder with its own bar.
+    return file.read_text(encoding="utf-8").replace("demo\\", "demo/")
 
 
 def test_the_demo_is_up_to_date(root, tmp_path):
