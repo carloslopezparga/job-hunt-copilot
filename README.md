@@ -112,8 +112,8 @@ ruff format --check .
 
 The tests cover the connectors (against fixtures and a local HTTP server), location, scoring (also on real postings), tracker, generator, CLI and the Telegram bot (with a simulated client).
 
-CI (GitHub Actions) runs lint, the test suite on Python 3.12 and 3.13, and the offline
-end-to-end demo.
+CI (GitHub Actions) runs lint, the test suite on Linux and on Windows, the offline demo and,
+on Windows, the script of the daily run.
 
 ## Architecture
 
