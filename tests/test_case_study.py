@@ -1,4 +1,4 @@
-"""docs/CASE_STUDY.md says what the rules do: every line of its tables is read and tried."""
+"""docs/CASE_STUDY.md says what the rules do: its tables are read and tried, in both languages."""
 
 from __future__ import annotations
 
@@ -15,17 +15,47 @@ from jobhunt.scoring import assess_location, score_job
 from jobhunt.textutils import find_roles
 from tests.conftest import FIXTURES, ROOT
 
-PAGE = (ROOT / "docs" / "CASE_STUDY.md").read_text(encoding="utf-8")
+PAGES = {
+    language: (ROOT / "docs" / name).read_text(encoding="utf-8")
+    for language, name in {"en": "CASE_STUDY.md", "es": "CASE_STUDY.es.md"}.items()
+}
+# What the Spanish page answers. The postings are the same ones in both, word for word.
+SPANISH = {
+    "Posible": "Possible",
+    "Pide visado": "Needs a visa",
+    "Francés": "French",
+    "Francés, alemán": "French, German",
+    "Nada": "Nothing",
+    "Sí": "Yes",
+    "En remoto": "Remote",
+    "Presenciales": "On site",
+    "Remoto desde España": "Remote from Spain",
+    "Ámsterdam": "Amsterdam",
+}
 TODAY = dt.date(2026, 10, 8)
 PLACES = {"preferred": "Madrid", "acceptable": "Possible", "visa": "Needs a visa"}
 
 
+def english(cell: str) -> str:
+    return SPANISH.get(cell, cell)
+
+
+def rows(section: int, language: str) -> list[tuple[str, str]]:
+    """First cell and the bold part of the second one, in English and without its last mark."""
+    text = re.search(rf"^## {section}\. .*?(?=^## )", PAGES[language], re.S | re.M).group()
+    found = re.findall(r"^\| (.+?) \| \*\*(.+?)[.,]?\*\*.*\|$", text, re.M)
+    assert found
+    return [(english(first.strip("`")), english(answer)) for first, answer in found]
+
+
 def table(section: int) -> list[tuple[str, str]]:
-    """First cell and the bold part of the second one, without its full stop or comma."""
-    text = re.search(rf"^## {section}\. .*?(?=^## )", PAGE, re.S | re.M).group()
-    rows = re.findall(r"^\| (.+?) \| \*\*(.+?)[.,]?\*\*.*\|$", text, re.M)
-    assert rows
-    return [(first.strip("`"), answer) for first, answer in rows]
+    """The rows of both pages. They are the same ones, so each is tried once."""
+    return list(dict.fromkeys(rows(section, "en") + rows(section, "es")))
+
+
+@pytest.mark.parametrize("section", [1, 2, 3, 4, 5])
+def test_both_languages_say_the_same(section):
+    assert rows(section, "es") == rows(section, "en")
 
 
 @pytest.fixture(scope="module")
@@ -74,5 +104,6 @@ def test_the_same_internship_in_four_places(place, answer, offers, profile):
 
 
 def test_the_number_of_real_postings(offers):
-    assert "What twelve real postings changed" in PAGE
+    assert "What twelve real postings changed" in PAGES["en"]
+    assert "Lo que cambiaron doce ofertas reales" in PAGES["es"]
     assert len(offers) == 12

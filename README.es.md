@@ -22,9 +22,9 @@
 ## Qué hace
 
 1. **Busca.** Lee las API públicas de Greenhouse, Lever y Ashby de las empresas de `companies.yaml`.
-2. **Puntúa.** Le pone a cada oferta una nota de 0 a 100 según tu `profile.yaml`, con una línea que dice por qué. Lo que tuvo que aprender para eso: [lo que dice una oferta y lo que quiere decir](docs/CASE_STUDY.md), en inglés.
+2. **Puntúa.** Le pone a cada oferta una nota de 0 a 100 según tu `profile.yaml`, con una línea que dice por qué. Lo que tuvo que aprender para eso: [lo que dice una oferta y lo que quiere decir](docs/CASE_STUDY.es.md).
 3. **Redacta.** Para las que mejor encajan, escribe un CV a medida (PDF), una carta de presentación y un mensaje de LinkedIn, solo con datos que has escrito tú.
-4. **Hace el seguimiento.** Lo apunta todo en SQLite y te avisa a los 7 días.
+4. **Hace el seguimiento.** Lo apunta todo en SQLite y te avisa a los 7 días.
 
 Se maneja desde la línea de comandos (`jobhunt`) o desde un bot de Telegram.
 
