@@ -1,3 +1,4 @@
+<a href="https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot">
 <picture>
   <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/banner-dark.webp">
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/banner-light.webp">
@@ -6,6 +7,7 @@
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/banner-dark.webp">
   <img src="docs/readme/banner-light.webp" width="100%" alt="Job postings leave a cabinet with three drawers, ride a rail through a scanning ring, and only the good match reaches the drafts tray; the others drop into an orange bin.">
 </picture>
+</a>
 
 # Job Hunt Copilot
 
@@ -14,6 +16,8 @@
 [![tests](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml/badge.svg)](https://github.com/carloslopezparga/job-hunt-copilot/actions/workflows/tests.yml)
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+
+[Open the machine in 3D](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot): turn it, stop it and look into [the three public boards](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#1), [the score](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#2), [the reason](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#3), [the ones that do not fit](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#4) and [the drafts](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#5).
 
 ## What it does
 
