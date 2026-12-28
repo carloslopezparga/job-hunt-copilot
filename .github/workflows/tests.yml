@@ -87,9 +87,16 @@ jobs:
           JOBHUNT_PROFILE: profile.example.yaml
           JOBHUNT_COMPANIES: output\none.yaml
         run: |
-          mkdir output
+          if not exist output mkdir output
           echo companies: [] > output\none.yaml
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_daily.ps1
           if errorlevel 1 exit /b 1
           type logs\run_*.log
           dir output\shortlist_*.md
+
+      # Without a token it says so and leaves: that is as far as it can go here.
+      - name: The bot, with the command of its page
+        shell: cmd
+        run: |
+          powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\start_bot.ps1
+          findstr /C:"TELEGRAM_CHAT_ID are not set" logs\bot_*.log

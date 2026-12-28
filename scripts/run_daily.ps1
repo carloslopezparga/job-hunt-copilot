@@ -27,12 +27,15 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepoDir = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoDir = "",
     [switch]$NoPrepare
 )
 
 $ErrorActionPreference = "Stop"
 $exitCode = 1
+# Not as the default of the parameter: there, the PowerShell that comes with Windows leaves
+# $PSScriptRoot empty when a script is started with -File, as the Task Scheduler does.
+if (-not $RepoDir) { $RepoDir = Split-Path -Parent $PSScriptRoot }
 Set-Location -Path $RepoDir
 
 # Logs: one file per run, older than 30 days removed.

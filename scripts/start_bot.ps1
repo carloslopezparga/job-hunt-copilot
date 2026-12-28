@@ -34,7 +34,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$RepoDir = (Split-Path -Parent $PSScriptRoot),
+    [string]$RepoDir = "",
     [string]$DailyAt = "",
     [switch]$NoDaily,
     [int]$RestartDelaySeconds = 15
@@ -42,6 +42,9 @@ param(
 
 $ErrorActionPreference = "Stop"
 $exitCode = 1
+# Not as the default of the parameter: there, the PowerShell that comes with Windows leaves
+# $PSScriptRoot empty when a script is started with -File, as the Task Scheduler does.
+if (-not $RepoDir) { $RepoDir = Split-Path -Parent $PSScriptRoot }
 Set-Location -Path $RepoDir
 
 # Single instance per user session.
