@@ -29,6 +29,9 @@
   <header>
     <h1>Job shortlist</h1>
     <p>{{ offers|length }} posting{{ "" if offers|length == 1 else "s" }} on {{ day(today) }}. {{ reach }} reach{{ "es" if reach == 1 }} {{ points(threshold) }}, the score worth preparing, and {{ drafted }} {{ "has" if drafted == 1 else "have" }} drafts.</p>
+{% if made_up %}
+    <p>This is a demo: postings and companies are made up.</p>
+{% endif %}
   </header>
 {% if offers %}
   <div class="scores">
@@ -90,7 +93,7 @@
     <p class="company">{{ job.company }}</p>
     <h2 id="title-{{ id }}" tabindex="-1">{{ job.title }}</h2>
     <p class="facts">{{ [job.location, {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}.get(job.workplace_type), {"internship": "internship", "full_time": "full time", "part_time": "part time", "contract": "contract", "temporary": "temporary"}.get(job.employment_type), "posted " ~ day(job.posted_at) if job.posted_at]|select|join(" · ") }}</p>
-{% if offer.url %}
+{% if offer.url and not made_up %}
     <p><a class="button" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">Open the posting</a></p>
 {% endif %}
   </header>
