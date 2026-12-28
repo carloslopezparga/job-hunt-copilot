@@ -91,7 +91,7 @@ jobs:
           echo companies: [] > output\none.yaml
           powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\scripts\run_daily.ps1
           if errorlevel 1 exit /b 1
-          type logs\run_*.log
+          findstr /C:"Shortlist saved" logs\run_*.log || exit /b 1
           dir output\shortlist_*.md
 
       # Without a token it says so and leaves: that is as far as it can go here.

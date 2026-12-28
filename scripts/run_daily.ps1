@@ -80,7 +80,11 @@ try {
     $jobArgs = @("run", "--notify", "telegram", "--export", $shortlist)
     if (-not $NoPrepare) { $jobArgs += "--prepare" }
     Write-Output ("[{0}] jobhunt {1}" -f (Get-Date -Format s), ($jobArgs -join " "))
-    & jobhunt @jobArgs
+    # The transcript of the PowerShell that comes with Windows only keeps what goes through its
+    # pipeline, so the output is sent that way. Warnings (stderr) are not errors of the script.
+    $env:PYTHONUNBUFFERED = "1"
+    $ErrorActionPreference = "Continue"
+    & jobhunt @jobArgs 2>&1 | ForEach-Object { "$_" }
     $exitCode = $LASTEXITCODE
 }
 catch {
