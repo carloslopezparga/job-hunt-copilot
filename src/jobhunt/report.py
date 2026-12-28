@@ -203,7 +203,10 @@ def _hash(text: str) -> str:
     return "sha256-" + base64.b64encode(hashlib.sha256(text.encode()).digest()).decode()
 
 
-def render(offers: Sequence[Offer], today: dt.date, threshold: float) -> str:
+def render(
+    offers: Sequence[Offer], today: dt.date, threshold: float, *, made_up: bool = False
+) -> str:
+    """The page. With ``made_up`` postings it says so, and does not send anyone to theirs."""
     font = base64.b64encode(_asset("chakra-petch-700.woff2")).decode()
     style = _env.get_template("report.css.j2").render(font=font)
     script = _asset("report.js").decode()
@@ -215,6 +218,7 @@ def render(offers: Sequence[Offer], today: dt.date, threshold: float) -> str:
         bins=bins,
         today=today,
         threshold=threshold,
+        made_up=made_up,
         states=STATES,
         used_states=[s for s in STATES if any(o.record.status == s for o in offers)],
         note_limit=NOTE_MAX_CHARS,
@@ -232,13 +236,15 @@ def write_report(
     profile: Profile,
     today: dt.date,
     page: str | Path,
+    *,
+    made_up: bool = False,
     **options: int | bool,
 ) -> tuple[Path, int]:
     """Write the page and say how many postings it has."""
     page = Path(page)
     offers = collect(tracker, profile, today, page, **options)
     page.parent.mkdir(parents=True, exist_ok=True)
-    html = render(offers, today, profile.scoring.min_score_to_prepare)
+    html = render(offers, today, profile.scoring.min_score_to_prepare, made_up=made_up)
     page.write_text(html, encoding="utf-8")
     return page, len(offers)
 

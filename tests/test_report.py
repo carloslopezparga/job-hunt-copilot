@@ -153,8 +153,11 @@ def test_command(root, tmp_path, monkeypatch):
     runner = CliRunner()
     run = ["run", "--fixtures", "tests/fixtures", "--report", str(tmp_path / "from-run.html")]
     assert runner.invoke(app, run, env=env).exit_code == 0
-    assert (tmp_path / "from-run.html").exists()
+    demo = (tmp_path / "from-run.html").read_text(encoding="utf-8")
+    assert "are made up" in demo and "Open the posting" not in demo  # they have no page to open
     result = runner.invoke(app, ["report", "--open"], env=env)
     assert result.exit_code == 0, result.output
     page = Path(tmp_path / "out" / "report.html")
     assert page.exists() and opened == [page.resolve().as_uri()]
+    real = page.read_text(encoding="utf-8")
+    assert "are made up" not in real and "Open the posting" in real

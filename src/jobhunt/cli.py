@@ -551,7 +551,8 @@ def run_cmd(
             console.print(f"Shortlist saved to {write_markdown(export, content)}")
 
         if report:
-            page, count = write_report(tracker, profile, _today(), report)
+            made_up = fixtures is not None
+            page, count = write_report(tracker, profile, _today(), report, made_up=made_up)
             console.print(f"Report with {count} posting(s): {page}")
 
         if notify == "telegram":
