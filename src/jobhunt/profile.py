@@ -453,4 +453,9 @@ def load_profile(path: str | Path) -> Profile:
             data = yaml.safe_load(fh)
         except yaml.YAMLError as exc:
             raise ProfileError(f"{path} is not valid YAML: {exc}") from exc
+        except UnicodeDecodeError as exc:
+            raise ProfileError(
+                f"{path} is not in UTF-8. Save it again with that encoding "
+                "(in Notepad: Save as, Encoding)."
+            ) from exc
     return parse_profile(data or {})

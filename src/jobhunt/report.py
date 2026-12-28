@@ -209,7 +209,9 @@ def render(
     """The page. With ``made_up`` postings it says so, and does not send anyone to theirs."""
     font = base64.b64encode(_asset("chakra-petch-700.woff2")).decode()
     style = _env.get_template("report.css.j2").render(font=font)
-    script = _asset("report.js").decode()
+    # The policy names the script by its hash, and the browser works it out with plain line ends. A
+    # checkout on Windows can bring the others, and then the page would refuse its own script.
+    script = _asset("report.js").decode().replace("\r\n", "\n")
     bins: list[list[Offer]] = [[] for _ in range(10)]
     for offer in offers:
         bins[min(offer.score // 10, 9)].append(offer)
@@ -245,7 +247,7 @@ def write_report(
     offers = collect(tracker, profile, today, page, **options)
     page.parent.mkdir(parents=True, exist_ok=True)
     html = render(offers, today, profile.scoring.min_score_to_prepare, made_up=made_up)
-    page.write_text(html, encoding="utf-8")
+    page.write_text(html, encoding="utf-8", newline="\n")
     return page, len(offers)
 
 

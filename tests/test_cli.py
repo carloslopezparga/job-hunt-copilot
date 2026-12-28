@@ -190,7 +190,8 @@ def test_score_rescores_when_profile_changes(env, fixtures_dir, root):
     edited = env / "profile.yaml"
     text = (root / "profile.example.yaml").read_text(encoding="utf-8")
     edited.write_text(
-        text.replace('work_authorization: ["EU"]', 'work_authorization: ["EU", "UK"]')
+        text.replace('work_authorization: ["EU"]', 'work_authorization: ["EU", "UK"]'),
+        encoding="utf-8",
     )
     result = run("--profile", str(edited), "score")
     assert "changed: re-scored every job" in result.output

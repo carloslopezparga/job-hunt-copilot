@@ -36,6 +36,13 @@ def test_missing_profile_file(tmp_path):
         load_profile(tmp_path / "profile.yaml")
 
 
+def test_a_profile_in_another_encoding_says_so(tmp_path):
+    path = tmp_path / "profile.yaml"
+    path.write_bytes("personal: {name: José}\n".encode("cp1252"))  # what Notepad calls ANSI
+    with pytest.raises(ProfileError, match="not in UTF-8"):
+        load_profile(path)
+
+
 @pytest.mark.parametrize(
     "mutate, message",
     [
