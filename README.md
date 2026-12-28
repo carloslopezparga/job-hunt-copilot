@@ -82,16 +82,17 @@ It is a whole run, offline, with **fictional** postings and a fictional candidat
 With your own profile:
 
 ```bash
-# creates profile.yaml (git-ignored):
-# fill in every TODO
+# makes profile.yaml: fill it in
 jobhunt init
 
-# find, score and draft the new matches
+# find, score and draft
 jobhunt run --prepare
 
 # go through them in one page
 jobhunt report --open
 ```
+
+`profile.yaml` is git-ignored, so it does not end up in a commit.
 
 All commands: `demo`, `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`,
 `report`, `bot`, `status`, `followups`, `export` (`jobhunt --help`). Every step, with examples:
