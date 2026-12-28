@@ -7,10 +7,10 @@ To see it work before writing anything, `jobhunt demo` runs everything offline w
 ## 1. Create your profile
 
 ```bash
-jobhunt init            # copies profile.template.yaml -> profile.yaml (git-ignored)
+jobhunt init
 ```
 
-Fill in every field marked `TODO`. The template explains each one. A few rules:
+It copies `profile.template.yaml` to `profile.yaml`, which is git-ignored. Fill in every field marked `TODO`. The template explains each one. A few rules:
 
 - **Write only what is true** and you can defend in an interview. Numbers only if you measured them.
 - **Languages**: `level` is your real CEFR level; `certificate` only if you actually hold it
@@ -25,21 +25,34 @@ Fill in every field marked `TODO`. The template explains each one. A few rules:
 ## 2. Discover offers and keep the company list healthy
 
 ```bash
-jobhunt discover                       # all boards in companies.yaml
-jobhunt discover -c Stripe -c Monzo    # just a few
-jobhunt check-boards                   # 404s, empty boards, postings in Spain / EU per board
+# every board of companies.yaml
+jobhunt discover
+
+# just a few
+jobhunt discover -c Stripe \
+  -c Monzo
+
+# is any of them gone or empty?
+jobhunt check-boards
 ```
 
-`companies.yaml` lists the employers that are read on every run (ATS, board slug, sector).
-`companies.yaml` currently holds **102 boards**, every one verified against the live APIs
+`check-boards` also counts the postings in Spain and in the EU of each board.
+
+`companies.yaml` lists the employers that are read on every run (ATS, board slug, sector). It holds **102 boards**, every one verified against the live APIs
 (startups and scale-ups based in Madrid/Barcelona, fintech, quant/trading, consulting, AI).
 `companies.candidates.yaml` is the staging area for new employers: put the public board URL
 in `notes`, verify the entry against the live API and append only the ones that work and have
 postings an EU citizen can take without a visa:
 
 ```bash
-jobhunt check-boards --file companies.candidates.yaml --promote companies.yaml
-jobhunt check-boards --file companies.candidates.yaml --min-eu-jobs 3   # stricter
+jobhunt check-boards \
+  --file companies.candidates.yaml \
+  --promote companies.yaml
+
+# stricter
+jobhunt check-boards \
+  --file companies.candidates.yaml \
+  --min-eu-jobs 3
 ```
 
 Investment banks and MBB consultancies recruit through Workday/Oracle/in-house portals with
@@ -47,19 +60,34 @@ no public API (Madrid off-cycle programmes at Citi, BofA, Barclays, Goldman, Nom
 Arcano…). Track those offers manually (paste the description into a file):
 
 ```bash
-jobhunt add --company "Example Bank" --title "IBD Off-Cycle Analyst 2027" \
-  --url "https://careers.example.com/123" --sector investment_banking \
-  --location "Madrid, Spain" --workplace onsite --description-file desc.txt
+jobhunt add \
+  --company "Example Bank" \
+  --title "IBD Off-Cycle 2027" \
+  --url "https://example.com/123" \
+  --sector investment_banking \
+  --location "Madrid, Spain" \
+  --workplace onsite \
+  --description-file desc.txt
 ```
 
 ## 3. Score
 
 ```bash
-jobhunt score                                 # scores new jobs, lists the best ones with an explanation
-jobhunt score --no-visa --location Madrid     # filters: --location TEXT, --no-visa, --remote-only, --limit N
-jobhunt score --location "Remote - EU" --remote-only --limit 10
-jobhunt score --rescore                       # force; done automatically when profile.yaml changes
-jobhunt locations                             # how every location string in your tracker is classified
+# the new ones, and why
+jobhunt score
+
+# filters
+jobhunt score --no-visa \
+  --location Madrid
+jobhunt score --remote-only \
+  --location "Remote - EU" \
+  --limit 10
+
+# all of them again
+jobhunt score --rescore
+
+# how each place was understood
+jobhunt locations
 ```
 
 Scores are stored in the tracker together with a fingerprint of `profile.yaml` and of the
@@ -125,21 +153,23 @@ Duplicates (same company + normalized title + city, e.g. a re-posted job) are dr
 > `scoring.weights`; raise it to `20` (or delete the `weights` block to use the defaults).
 > The level multiplier and the caps apply either way.
 
-Example explanation:
+Two explanations, as it writes them:
 
-```
-91 · internship ✓ · role 'strategy' ✓ · fintech ✓ · junio 2027 fits 'Summer / off-cycle internship 2027'
-   · on-site OK · skills: SQL, Excel · Madrid, Spain (preferred)
-40 · max 40: on-site but starts in 'Remote internship during the academic year' (remote only until 2027-05-31)
-   · internship ✓ · role 'software engineer' ✓ · ai_tech ✓ · february 2027 fits 'Remote internship…' · Madrid, Spain (preferred)
-```
+> **91** · internship ✓ · role 'strategy' ✓ · fintech ✓ · junio 2027 fits 'Summer / off-cycle internship 2027' · on-site OK · skills: SQL, Excel · Madrid, Spain (preferred)
+
+> **40** · max 40: on-site but starts in 'Remote internship during the academic year' (remote only until 2027-05-31) · internship ✓ · role 'software engineer' ✓ · ai_tech ✓ · february 2027 fits 'Remote internship…' · Madrid, Spain (preferred)
 
 ## 4. Prepare material (and review it!)
 
 ```bash
-jobhunt prepare 12 15          # specific jobs
-jobhunt prepare --top 5        # the 5 best "new" jobs above scoring.min_score_to_prepare
-jobhunt prepare 12 --lang es   # force Spanish (default: Spanish postings -> es, else en)
+# these two
+jobhunt prepare 12 15
+
+# the five best of the new ones
+jobhunt prepare --top 5
+
+# in Spanish
+jobhunt prepare 12 --lang es
 ```
 
 Each job gets a folder like `output/0012-company-role/`:
@@ -155,8 +185,10 @@ Each job gets a folder like `output/0012-company-role/`:
 ```bash
 pip install -e ".[llm]"
 export ANTHROPIC_API_KEY=...
-jobhunt prepare 12 --llm anthropic     # model: claude-opus-5-5 (override with JOBHUNT_LLM_MODEL)
+jobhunt prepare 12 --llm anthropic
 ```
+
+The model is `claude-opus-5-5`; `JOBHUNT_LLM_MODEL` picks another one.
 
 The LLM only *rephrases* the template output. Its result is discarded (and you are told why)
 if it adds a number, name or URL that is not in your profile or the posting, breaks the
@@ -166,10 +198,18 @@ complete on its own.
 ## 5. The daily routine: `jobhunt run`
 
 ```bash
-jobhunt run                                   # discover + score + show NEW matches
-jobhunt run --prepare                         # ...and generate CV/letter/note for each
-jobhunt run --export shortlist.md             # ...and save the shortlist as markdown
-jobhunt run --notify telegram --prepare       # ...and send them to your Telegram
+# find, score, show what is new
+jobhunt run
+
+# and draft the best ones
+jobhunt run --prepare
+
+# and keep the list in a file
+jobhunt run --export shortlist.md
+
+# and send it to your Telegram
+jobhunt run --prepare \
+  --notify telegram
 ```
 
 `run` shows only offers **first seen since the previous run**, with score ≥
@@ -186,9 +226,15 @@ warning and the rest of the run (listing, export, notifications) still happens.
 ## 6. Go through them: `jobhunt report`
 
 ```bash
-jobhunt report --open                   # output/report.html, in your browser
-jobhunt report --min-score 65           # only the ones worth preparing
-jobhunt report shortlist.html --all     # another file, with the rejected and discarded ones too
+# in your browser
+jobhunt report --open
+
+# only the ones worth preparing
+jobhunt report --min-score 65
+
+# with the discarded ones too,
+# in another file
+jobhunt report shortlist.html --all
 ```
 
 One HTML page with every posting: search, filter by state or by score, and open one to see how its
@@ -204,14 +250,27 @@ Scores are worked out again for today, so an offer whose dates have gone by can 
 ## 7. Track your pipeline
 
 ```bash
-jobhunt status                          # counts per state + table
-jobhunt status 12                       # detail + history
-jobhunt status 12 applied --note "via careers site"   # after YOU applied (Spanish: aplicado)
-jobhunt followups                       # applications with a follow-up due (7 days later)
-jobhunt status 12 follow-up             # after you sent a follow-up -> next reminder in 7 days
-jobhunt status 12 interview             # or: rejected / discarded / entrevista / rechazado / descartado
-jobhunt export output/applications.csv  # open in Excel / Google Sheets
+# how many are in each state
+jobhunt status
+
+# one of them, with its history
+jobhunt status 12
+
+# once you have applied
+jobhunt status 12 applied \
+  --note "via careers site"
+
+# who is due a follow-up
+jobhunt followups
+
+# once you have sent it
+jobhunt status 12 follow-up
+
+# for Excel or Google Sheets
+jobhunt export output/jobs.csv
 ```
+
+A follow-up is due 7 days after you apply, and again 7 days after each one you send. The other states are `interview`, `rejected` and `discarded`; in Spanish, `aplicado`, `entrevista`, `rechazado` and `descartado` work too.
 
 Global options (or env vars): `--profile` (`JOBHUNT_PROFILE`), `--db` (`JOBHUNT_DB`),
 `--companies` (`JOBHUNT_COMPANIES`), `--out` (`JOBHUNT_OUTPUT`).
