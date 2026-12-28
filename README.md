@@ -29,13 +29,19 @@
 It works from the command line (`jobhunt`) or from a Telegram bot.
 
 <picture>
-  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/demo-tall-dark.webp">
-  <source media="(max-width: 600px)" srcset="docs/readme/demo-tall-light.webp">
-  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/demo-wide-dark.webp">
-  <img src="docs/readme/demo-wide-light.webp" width="100%" alt="What a run leaves behind: eleven postings ranked from 91 down to 15, with the best five already prepared, and the CV and the 198-word cover letter written for one of them.">
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/report-tall-dark.webp">
+  <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/readme/report-tall-light.webp">
+  <source media="(prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/report-wide-dark.webp">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/readme/report-wide-light.webp">
+  <source type="image/avif" media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/readme/report-tall-dark.avif">
+  <source type="image/avif" media="(max-width: 600px)" srcset="docs/readme/report-tall-light.avif">
+  <source type="image/avif" media="(prefers-color-scheme: dark)" srcset="docs/readme/report-wide-dark.avif">
+  <source type="image/avif" srcset="docs/readme/report-wide-light.avif">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/readme/report-wide-dark.webp">
+  <img src="docs/readme/report-wide-light.webp" width="100%" alt="The page of jobhunt report: eleven postings by score; one opens, its seven criteria add up to 93 and the place takes it to 82; its cover letter is copied and three things are ticked off before sending it.">
 </picture>
 
-Real output of the [offline demo](#run-it), with its fictional companies and candidate.
+That is `jobhunt report`, one page to go through the shortlist. Everything in it was written by the [offline demo](#run-it), with fictional companies and a fictional candidate, and you can open it here: [the five best postings](docs/demo), each with its [CV](docs/demo/0006-paylane-data-science-intern-remote/cv_en.pdf), [letter](docs/demo/0006-paylane-data-science-intern-remote/cover_letter_en.txt), [LinkedIn note](docs/demo/0006-paylane-data-science-intern-remote/linkedin_note_en.txt) and [checklist](docs/demo/0006-paylane-data-science-intern-remote/job.md).
 
 > [!IMPORTANT]
 > **The copilot never applies for you.** It does not submit forms, send emails or messages to
@@ -70,7 +76,8 @@ export JOBHUNT_PROFILE=profile.example.yaml
 export JOBHUNT_COMPANIES=tests/fixtures/companies.sample.yaml
 export JOBHUNT_TODAY=2026-10-07          # pin "today" so the fixtures' dates make sense
 
-jobhunt run --fixtures tests/fixtures --prepare --export shortlist.md
+jobhunt run --fixtures tests/fixtures --prepare
+jobhunt report --open                    # a page in your browser, with everything
 ```
 
 With your own profile:
@@ -78,11 +85,12 @@ With your own profile:
 ```bash
 jobhunt init             # creates profile.yaml (git-ignored): fill in every TODO
 jobhunt run --prepare    # find, score and draft the new matches
+jobhunt report --open    # go through them in one page
 jobhunt bot              # Telegram control panel: docs/telegram-bot.md
 ```
 
 All commands: `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`,
-`bot`, `status`, `followups`, `export` (`jobhunt --help`). Every step, with examples:
+`report`, `bot`, `status`, `followups`, `export` (`jobhunt --help`). Every step, with examples:
 [docs/usage.md](docs/usage.md).
 
 To run it every day, keep the [Telegram bot](docs/telegram-bot.md) running (it searches once a
@@ -93,7 +101,7 @@ day by itself) or schedule `jobhunt run` with the
 
 ```bash
 pytest
-ruff check src tests && ruff format --check src tests
+ruff check src tests scripts && ruff format --check src tests scripts
 ```
 
 The tests cover the connectors (against fixtures and a local HTTP server), location, scoring (also on real postings), tracker, generator, CLI and the Telegram bot (with a simulated client).
@@ -117,7 +125,7 @@ New matches can also reach your own Telegram chat, and `jobhunt add` records the
 - **Scoring**: `scoring.py`, `location.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
 - **Tracker**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export.
 - **Generation**: `generator/`. Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard.
-- **Interfaces**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`. Typer CLI, Telegram Bot API (your own chat), markdown shortlist.
+- **Interfaces**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`, `report.py`. Typer CLI, Telegram Bot API (your own chat), markdown shortlist, one HTML page.
 
 File-by-file layout: [docs/project-layout.md](docs/project-layout.md).
 
