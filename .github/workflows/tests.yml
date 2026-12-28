@@ -44,6 +44,7 @@ jobs:
           JOBHUNT_PROFILE: profile.example.yaml
           JOBHUNT_COMPANIES: tests/fixtures/companies.sample.yaml
         run: |
+          jobhunt demo --no-open
           jobhunt discover --fixtures tests/fixtures
           jobhunt score --no-visa
           jobhunt prepare --top 2

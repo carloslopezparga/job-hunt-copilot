@@ -32,6 +32,34 @@ def discover_and_score(fixtures_dir):
     assert run("score").exit_code == 0
 
 
+def test_demo_stays_away_from_your_own_files(root, tmp_path, monkeypatch):
+    opened = []
+    monkeypatch.setattr("webbrowser.open", opened.append)
+    monkeypatch.setenv("JOBHUNT_TODAY", "2030-01-01")  # the demo has a day of its own
+    monkeypatch.setenv("COLUMNS", "250")
+    monkeypatch.chdir(root)
+    db, out = tmp_path / "mine.db", tmp_path / "out"
+    options = ["--db", str(db), "--out", str(out), "--profile", str(tmp_path / "none.yaml")]
+    for _ in range(2):  # the second time starts again from nothing
+        result = run(*options, "demo")
+        assert result.exit_code == 0, result.output
+        assert "11 new" in result.output
+    page = out / "demo" / "report.html"
+    assert opened == [page.resolve().as_uri()] * 2
+    assert "are made up" in page.read_text(encoding="utf-8")
+    assert not db.exists()
+    assert [p.name for p in out.iterdir()] == ["demo"]
+    assert run(*options, "demo", "--no-open").exit_code == 0
+    assert len(opened) == 2
+
+
+def test_demo_needs_the_repository(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    result = run("demo")
+    assert result.exit_code == 1
+    assert not (tmp_path / "output").exists()
+
+
 def test_init_creates_profile(env):
     result = run("--profile", "profile.yaml", "init")
     assert result.exit_code == 0

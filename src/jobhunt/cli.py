@@ -1,5 +1,6 @@
 """Command-line interface.
 
+    jobhunt demo                     a whole run with made-up postings, to see what it does
     jobhunt init                     create profile.yaml from the template
     jobhunt discover                 fetch public job boards into the tracker
     jobhunt add                      track an offer found elsewhere (e.g. a bank's site)
@@ -58,6 +59,9 @@ console = Console()
 err = Console(stderr=True)
 
 TEMPLATE_NAME = "profile.template.yaml"
+EXAMPLE_PROFILE = Path("profile.example.yaml")
+FIXTURES = Path("tests/fixtures")
+DEMO_DAY = "2026-10-07"  # the made-up postings are from around that day
 
 
 @dataclass
@@ -114,6 +118,33 @@ def main(
     ] = Path("output"),
 ) -> None:
     ctx.obj = Settings(profile=profile, db=db, companies=companies, out=out)
+
+
+# --------------------------------------------------------------------------- demo
+
+
+@app.command()
+def demo(
+    ctx: typer.Context,
+    open_: Annotated[
+        bool, typer.Option("--open/--no-open", help="Open the page in your browser.")
+    ] = True,
+) -> None:
+    """See what it does before writing your profile: a whole run with made-up postings and a
+    made-up candidate, offline. It has a folder of its own, away from your tracker and drafts."""
+    companies = FIXTURES / "companies.sample.yaml"
+    if not (companies.exists() and EXAMPLE_PROFILE.exists()):
+        err.print("[red]The made-up postings are not here: run from the repository root.[/red]")
+        raise typer.Exit(1)
+    folder = _settings(ctx).out / "demo"
+    shutil.rmtree(folder, ignore_errors=True)
+    folder.mkdir(parents=True)
+    os.environ["JOBHUNT_TODAY"] = DEMO_DAY
+    ctx.obj = Settings(EXAMPLE_PROFILE, folder / "demo.db", companies, folder)
+    page = folder / "report.html"
+    run_cmd(ctx, prepare_=True, report=page, fixtures=FIXTURES)
+    if open_:
+        webbrowser.open(page.resolve().as_uri())
 
 
 # --------------------------------------------------------------------------- init
