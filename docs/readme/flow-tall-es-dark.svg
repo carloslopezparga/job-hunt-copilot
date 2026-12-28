@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 324 398" width="324" height="398" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans', Helvetica, Arial, sans-serif" text-anchor="middle">
+<path d="M132 64L132 112" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M132 112L127.5 104L136.5 104Z" fill="#9198a1"/>
+<path d="M224 142L246 142" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M246 142L238 137.5L238 146.5Z" fill="#9198a1"/>
+<path d="M224 142L232 146.5L232 137.5Z" fill="#9198a1"/>
+<path d="M132 172L132 220" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M132 220L127.5 212L136.5 212Z" fill="#9198a1"/>
+<path d="M132 280L132 328" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M132 328L127.5 320L136.5 320Z" fill="#9198a1"/>
+<path d="M40 358L23 358Q14 358 14 349L14 151Q14 142 23 142L40 142" fill="none" stroke="#9198a1" stroke-width="1.5"/>
+<path d="M40 142L32 137.5L32 146.5Z" fill="#9198a1"/>
+<rect x="-1.67" y="294" width="51.34" height="20" fill="#0d1117"/><text x="24" y="308.5" font-size="13" fill="#9198a1">estado</text>
+<rect x="40.75" y="4.75" width="182.5" height="58.5" rx="7" fill="#151b23" stroke="#ff6a2b" stroke-width="1.5"/>
+<text x="132" y="30.5" font-size="15" font-weight="600" fill="#f0f6fc">Portales</text>
+<text x="132" y="48.5" font-size="13" fill="#9198a1">Greenhouse, Lever, Ashby</text>
+<rect x="40.75" y="112.75" width="182.5" height="58.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="132" y="138.5" font-size="15" font-weight="600" fill="#f0f6fc">Registro</text>
+<text x="132" y="156.5" font-size="13" fill="#9198a1">SQLite</text>
+<rect x="246.75" y="112.75" width="74.5" height="58.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="284" y="138.5" font-size="15" font-weight="600" fill="#f0f6fc">Nota</text>
+<text x="284" y="156.5" font-size="13" fill="#9198a1">0 a 100</text>
+<rect x="40.75" y="220.75" width="182.5" height="58.5" rx="7" fill="#151b23" stroke="#3d444d" stroke-width="1.5"/>
+<text x="132" y="246.5" font-size="15" font-weight="600" fill="#f0f6fc">Borradores</text>
+<text x="132" y="264.5" font-size="13" fill="#9198a1">CV, carta y mensaje</text>
+<rect x="40.75" y="328.75" width="182.5" height="58.5" rx="7" fill="#151b23" stroke="#3fd0e0" stroke-width="1.5"/>
+<text x="132" y="354.5" font-size="15" font-weight="600" fill="#f0f6fc">Tú</text>
+<text x="132" y="372.5" font-size="13" fill="#9198a1">revisas y envías</text>
+</svg>

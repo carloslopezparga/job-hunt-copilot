@@ -1,6 +1,6 @@
 name: readme
 
-# Links, images, alternative text, weight and layout of the README.
+# Links, images, alternative text, weight and layout of the README, and that it says the same in Spanish.
 on:
   push:
     branches: [main]
@@ -13,3 +13,5 @@ permissions:
 jobs:
   readme:
     uses: carloslopezparga/carloslopezparga/.github/workflows/readme.yml@main
+    with:
+      mirror: true        # the README and its Spanish version say the same
