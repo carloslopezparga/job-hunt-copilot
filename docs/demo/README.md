@@ -14,8 +14,8 @@ tests use: `jobhunt run --prepare` and `jobhunt report`.
 | 66 | Machine Learning Research Intern - Summer 2027<br>Helix AI | [CV](0009-helix-ai-machine-learning-research-intern-summer/cv_en.pdf) · [letter](0009-helix-ai-machine-learning-research-intern-summer/cover_letter_en.txt) · [note](0009-helix-ai-machine-learning-research-intern-summer/linkedin_note_en.txt) · [sheet](0009-helix-ai-machine-learning-research-intern-summer/job.md) |
 
 - [`shortlist.md`](shortlist.md): the postings that reach the score worth preparing, and why.
-- [`report.html`](report.html): all of them, in a page to go through. GitHub only shows its code;
-  download it and open it in your browser.
+- [`report.html`](report.html): all of them, in a page to go through. GitHub only shows its code:
+  [open it live](https://motionforge-gamma.vercel.app/demo/job-hunt/report.html).
 
 A test checks that this folder is what the code writes today. To write it again:
 `python scripts/make_demo.py`.

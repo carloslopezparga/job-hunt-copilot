@@ -28,6 +28,7 @@
 
 It works from the command line (`jobhunt`) or from a Telegram bot.
 
+<a href="https://motionforge-gamma.vercel.app/demo/job-hunt/report.html">
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark) and (prefers-reduced-motion: reduce)" srcset="docs/readme/report-tall-dark.webp">
   <source media="(max-width: 600px) and (prefers-reduced-motion: reduce)" srcset="docs/readme/report-tall-light.webp">
@@ -40,8 +41,9 @@ It works from the command line (`jobhunt`) or from a Telegram bot.
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme/report-wide-dark.webp">
   <img src="docs/readme/report-wide-light.webp" width="100%" alt="The page of jobhunt report: eleven postings by score; one opens, its seven criteria add up to 93 and the place takes it to 82; its cover letter is copied and three things are ticked off before sending it.">
 </picture>
+</a>
 
-That is `jobhunt report`, one page to go through the shortlist. Everything in it was written by the [offline demo](#run-it), with fictional companies and a fictional candidate, and you can open it here: [the five best postings](docs/demo), each with its [CV](docs/demo/0006-paylane-data-science-intern-remote/cv_en.pdf), [letter](docs/demo/0006-paylane-data-science-intern-remote/cover_letter_en.txt), [LinkedIn note](docs/demo/0006-paylane-data-science-intern-remote/linkedin_note_en.txt) and [checklist](docs/demo/0006-paylane-data-science-intern-remote/job.md).
+That is `jobhunt report`, one page to go through the shortlist: **[open it](https://motionforge-gamma.vercel.app/demo/job-hunt/report.html)**. Everything in it was written by the [offline demo](#run-it), with fictional companies and a fictional candidate. The files are here too: [the five best postings](docs/demo), each with its [CV](docs/demo/0006-paylane-data-science-intern-remote/cv_en.pdf), [letter](docs/demo/0006-paylane-data-science-intern-remote/cover_letter_en.txt), [LinkedIn note](docs/demo/0006-paylane-data-science-intern-remote/linkedin_note_en.txt) and [checklist](docs/demo/0006-paylane-data-science-intern-remote/job.md).
 
 > [!IMPORTANT]
 > **The copilot never applies for you.** It does not submit forms, send emails or messages to
