@@ -17,7 +17,7 @@
 ![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-[Open the machine in 3D](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot): turn it, stop it and look into [the three public boards](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#1), [the score](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#2), [the reason](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#3), [the ones that do not fit](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#4) and [the drafts](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#5).
+[En español](README.es.md) &nbsp;·&nbsp; [Open the machine in 3D](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot): turn it, stop it and look into [the three public boards](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#1), [the score](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#2), [the reason](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#3), [the ones that do not fit](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#4) and [the drafts](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#5).
 
 ## What it does
 
