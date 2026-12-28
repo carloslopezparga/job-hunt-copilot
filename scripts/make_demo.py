@@ -32,8 +32,8 @@ tests use: `jobhunt run --prepare` and `jobhunt report`.
 {rows}
 
 - [`shortlist.md`](shortlist.md): the postings that reach the score worth preparing, and why.
-- [`report.html`](report.html): all of them, in a page to go through. GitHub only shows its code;
-  download it and open it in your browser.
+- [`report.html`](report.html): all of them, in a page to go through. GitHub only shows its code:
+  [open it live](https://motionforge-gamma.vercel.app/demo/job-hunt/report.html).
 
 A test checks that this folder is what the code writes today. To write it again:
 `python scripts/make_demo.py`.
