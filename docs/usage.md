@@ -67,15 +67,15 @@ scoring rules: when either changes, the next `score`/`run`/bot search re-scores 
 This also covers a database created by an older version (no fingerprint stored yet): its old
 scores are recomputed once, automatically — no `--rescore` needed.
 
-| Component | Default weight | How it is judged |
-| --- | ---: | --- |
-| `role` | 20 | Your `preferences.roles` in the title (1.0) or only in the description (0.4). Matching is by word root, so "Software Engineering Intern" matches `software engineer` and "Data Science" matches `data scientist` |
-| `contract` | 20 | Internship detected from the ATS field or title (intern, off-cycle, summer analyst, prácticas, werkstudent…) |
-| `location` | 20 | Location level, see below |
-| `skills` | 15 | Your skills/tags found in the posting (5 matches = full marks) |
-| `sector` | 10 | Company sector (from `companies.yaml`) is in your `preferences.sectors` |
-| `dates` | 10 | "Summer 2027", "June 2027", "off-cycle 2027", "ASAP" (EN/ES)… matched against your availability windows |
-| `remote` | 5 | Remote jobs fit everything; on-site jobs only fit availability windows without `remote_only` |
+| Component | How it is judged |
+| --- | --- |
+| `role`<br>20 points | Your `preferences.roles` in the title (1.0) or only in the description (0.4). Matching is by word root, so "Software Engineering Intern" matches `software engineer` and "Data Science" matches `data scientist` |
+| `contract`<br>20 points | Internship detected from the ATS field or title (intern, off-cycle, summer analyst, prácticas, werkstudent…) |
+| `location`<br>20 points | Location level, see below |
+| `skills`<br>15 points | Your skills/tags found in the posting (5 matches = full marks) |
+| `sector`<br>10 points | Company sector (from `companies.yaml`) is in your `preferences.sectors` |
+| `dates`<br>10 points | "Summer 2027", "June 2027", "off-cycle 2027", "ASAP" (EN/ES)… matched against your availability windows |
+| `remote`<br>5 points | Remote jobs fit everything; on-site jobs only fit availability windows without `remote_only` |
 
 **Location levels.** `preferences.locations` has three lists (`preferred`, `acceptable`,
 `avoid`). Entries can be cities (`Madrid`), countries (`Spain`, `España`), regions (`EU`,
@@ -85,15 +85,18 @@ scores are recomputed once, automatically — no `--rescore` needed.
 best place it offers**. The priority is strong — a perfect Amsterdam offer cannot beat a
 decent Madrid one:
 
-| Level | Example (default profile) | Location component | Final-score multiplier |
-| --- | --- | ---: | ---: |
-| 1. `home` (your `preferred` city) | Madrid, Hybrid - Madrid | 1.0 | × 1.00 |
-| 2. `country` (rest of its country, on site) | Barcelona, Valencia | 0.8 | × 0.92 |
-| 3. `remote` (remote from there or the EU) | Remote - Spain, Remote - EU | 0.65 | × 0.88 |
-| 4. `abroad` (EU/EEA/CH on site, no visa) | Amsterdam, Paris, Zurich | 0.45 | × 0.80 |
-| 5. `other` (anywhere else you may work) | places added to `work_authorization` | 0.2 | × 0.55 |
-| unknown / avoided | no usable location / anything in `avoid` | 0.4 / 0.1 | × 0.80 / × 0.50 |
-| **visa** | every listed place needs a permit you lack (London, New York, Remote - US…) | 0.0 | **capped at 30** |
+The first number is the location component; the second one multiplies the final score.
+
+| Level | What it is, with the default profile |
+| --- | --- |
+| 1. `home` | Your `preferred` city: Madrid, Hybrid - Madrid<br>1.0 · × 1.00 |
+| 2. `country` | Rest of its country, on site: Barcelona, Valencia<br>0.8 · × 0.92 |
+| 3. `remote` | Remote from there or the EU: Remote - Spain, Remote - EU<br>0.65 · × 0.88 |
+| 4. `abroad` | EU/EEA/CH on site, no visa: Amsterdam, Paris, Zurich<br>0.45 · × 0.80 |
+| 5. `other` | Anywhere else you may work: places added to `work_authorization`<br>0.2 · × 0.55 |
+| unknown | No usable location<br>0.4 · × 0.80 |
+| avoided | Anything in `avoid`<br>0.1 · × 0.50 |
+| **visa** | Every listed place needs a permit you lack (London, New York, Remote - US…)<br>0.0 · **capped at 30** |
 
 A posting that lists **more than 5 places** is not "Madrid" just because Madrid is one of
 them: it is demoted to the next level and the explanation says so.
@@ -141,13 +144,11 @@ jobhunt prepare 12 --lang es   # force Spanish (default: Spanish postings -> es,
 
 Each job gets a folder like `output/0012-company-role/`:
 
-| File | Content |
-| --- | --- |
-| `cv_en.pdf` | One-page CV: your relevant bullets first within each role, most relevant projects, job keywords in **bold**, matching skills listed first |
-| `cover_letter_en.txt` | 150–200 words built from your degree, best-matching experience and project, skills, languages, sector motivation and availability window |
-| `linkedin_note_en.txt` | ≤ 300-character connection note with a `[Name]` placeholder for you to fill in |
-| `job.md` | The posting, its score, the link to apply **manually**, and a pre-send checklist |
-| `warnings.txt` | Missing translations, length issues, rejected LLM edits… (only if any) |
+- `cv_en.pdf`: one-page CV, with your relevant bullets first within each role, the most relevant projects, job keywords in **bold** and matching skills listed first
+- `cover_letter_en.txt`: 150–200 words built from your degree, best-matching experience and project, skills, languages, sector motivation and availability window
+- `linkedin_note_en.txt`: ≤ 300-character connection note with a `[Name]` placeholder for you to fill in
+- `job.md`: the posting, its score, the link to apply **manually**, and a pre-send checklist
+- `warnings.txt`: missing translations, length issues, rejected LLM edits… (only if any)
 
 ### Optional LLM polishing
 
