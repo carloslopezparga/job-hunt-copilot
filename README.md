@@ -45,6 +45,8 @@ It works from the command line (`jobhunt`) or from a Telegram bot.
 
 That is `jobhunt report`, one page to go through the shortlist: **[open it](https://motionforge-gamma.vercel.app/demo/job-hunt/report.html)**. Everything in it was written by the [offline demo](#run-it), with fictional companies and a fictional candidate. The files are here too: [the five best postings](docs/demo), each with its [CV](docs/demo/0006-paylane-data-science-intern-remote/cv_en.pdf), [letter](docs/demo/0006-paylane-data-science-intern-remote/cover_letter_en.txt), [LinkedIn note](docs/demo/0006-paylane-data-science-intern-remote/linkedin_note_en.txt) and [checklist](docs/demo/0006-paylane-data-science-intern-remote/job.md).
 
+To see the rules at work, **[score a posting yourself](https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#puntua)**: change the place, the dates or the languages it asks for, and see which one brings it down.
+
 > [!IMPORTANT]
 > **The copilot never applies for you.** It does not submit forms, send emails or messages to
 > employers, or automate LinkedIn in any way (no scraping, no clicks, no bots). It only reads
