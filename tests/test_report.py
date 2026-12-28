@@ -104,7 +104,7 @@ def test_the_script_runs_with_a_windows_checkout(tracker, profile, tmp_path, mon
     page, _ = write_report(tracker, profile, TODAY, tmp_path / "r.html")
     html = page.read_bytes().decode()
     assert "\r" not in html
-    code = re.search(r"<script>(.*?)</script>", html, flags=re.S)[1]
+    code = html.split("<script>")[1].split("</script>")[0]
     digest = base64.b64encode(hashlib.sha256(code.encode()).digest()).decode()
     assert f"script-src 'sha256-{digest}'" in html
 
