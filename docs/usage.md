@@ -2,6 +2,8 @@
 
 # Usage
 
+To see it work before writing anything, `jobhunt demo` runs everything offline with made-up postings and a made-up candidate, in a folder of its own (`output/demo`).
+
 ## 1. Create your profile
 
 ```bash

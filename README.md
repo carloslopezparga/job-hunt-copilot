@@ -61,39 +61,39 @@ To see the rules at work, **[score a posting yourself](https://motionforge-gamma
 
 ## Run it
 
-Requires **Python 3.12+**.
+Requires **Python 3.12+**. Clone the repository and, inside it:
 
 ```bash
-git clone https://github.com/carloslopezparga/job-hunt-copilot.git
-cd job-hunt-copilot
-python3.12 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -e ".[dev]"
 ```
 
-On Windows, the third line is `py -3.12 -m venv .venv; .venv\Scripts\Activate.ps1`. For the optional LLM polishing, install `".[dev,llm]"`.
+On Windows, the first two lines are `py -3.12 -m venv .venv` and `.venv\Scripts\Activate.ps1`. For the optional LLM polishing, install `".[dev,llm]"`.
 
-Offline demo with the bundled **fictional** fixtures and example profile (no network, no
-personal data):
+To see what it does before writing anything about you:
 
 ```bash
-export JOBHUNT_PROFILE=profile.example.yaml
-export JOBHUNT_COMPANIES=tests/fixtures/companies.sample.yaml
-export JOBHUNT_TODAY=2026-10-07          # pin "today" so the fixtures' dates make sense
-
-jobhunt run --fixtures tests/fixtures --prepare
-jobhunt report --open                    # a page in your browser, with everything
+jobhunt demo
 ```
+
+It is a whole run, offline, with **fictional** postings and a fictional candidate, and it ends with a page in your browser. It has a folder of its own, `output/demo`, away from your tracker.
 
 With your own profile:
 
 ```bash
-jobhunt init             # creates profile.yaml (git-ignored): fill in every TODO
-jobhunt run --prepare    # find, score and draft the new matches
-jobhunt report --open    # go through them in one page
-jobhunt bot              # Telegram control panel: docs/telegram-bot.md
+# creates profile.yaml (git-ignored):
+# fill in every TODO
+jobhunt init
+
+# find, score and draft the new matches
+jobhunt run --prepare
+
+# go through them in one page
+jobhunt report --open
 ```
 
-All commands: `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`,
+All commands: `demo`, `init`, `discover`, `check-boards`, `add`, `score`, `locations`, `prepare`, `run`,
 `report`, `bot`, `status`, `followups`, `export` (`jobhunt --help`). Every step, with examples:
 [docs/usage.md](docs/usage.md).
 
@@ -105,7 +105,8 @@ day by itself) or schedule `jobhunt run` with the
 
 ```bash
 pytest
-ruff check src tests scripts && ruff format --check src tests scripts
+ruff check .
+ruff format --check .
 ```
 
 The tests cover the connectors (against fixtures and a local HTTP server), location, scoring (also on real postings), tracker, generator, CLI and the Telegram bot (with a simulated client).
