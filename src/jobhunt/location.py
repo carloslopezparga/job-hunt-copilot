@@ -244,7 +244,19 @@ def _analyze(segment: str) -> list[Place]:
     region = next((m.group(1) for m in _REGION_RE.finditer(text)), None)
 
     distinct = list(dict.fromkeys(countries))
-    if len(distinct) > 1:  # "Spain, Portugal" or "Madrid, Spain, London, UK"
+    if len(city_countries) > 1:
+        # Cities of several countries are a list, whatever comes with them: "Madrid, London",
+        # "Madrid, Spain, London, UK" and "London, Madrid, Hong Kong", where the last one is a
+        # country of its own and not where the others are.
+        return [
+            Place(c.title(), CITIES[c], None, frozenset({c}), remote, hybrid)
+            for c in dict.fromkeys(cities)
+        ] + [
+            Place(segment, code, None, frozenset(), remote, hybrid)
+            for code in distinct
+            if code not in city_countries
+        ]
+    if len(distinct) > 1:  # "Spain, Portugal"
         return [
             Place(segment, code, None, frozenset(c for c in cities if CITIES[c] == code),
                   remote, hybrid)
@@ -252,11 +264,6 @@ def _analyze(segment: str) -> list[Place]:
         ]  # fmt: skip
     if distinct:  # the qualifier wins over the city ("Cambridge, MA" -> US)
         return [Place(segment, distinct[0], None, frozenset(cities), remote, hybrid)]
-    if len(city_countries) > 1:  # "Madrid, London" -> two places
-        return [
-            Place(c.title(), CITIES[c], None, frozenset({c}), remote, hybrid)
-            for c in dict.fromkeys(cities)
-        ]
     if cities:
         return [Place(segment, CITIES[cities[0]], None, frozenset(cities), remote, hybrid)]
     if region:
