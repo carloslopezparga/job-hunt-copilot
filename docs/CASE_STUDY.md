@@ -51,9 +51,9 @@ On site it is not a worse option: it is no option. Taking points off would leave
 
 ## 5. What twelve real postings changed
 
-The first rules were tried on made-up postings, and those say what you expect them to say. Twelve real ones, downloaded on 8 October 2026 from the public boards, are now [part of the tests](../tests/test_scoring_real.py).
+The first rules, of 7 October 2026, were tried on made-up postings, and those say what you expect them to say. The next day they met real ones, from the public boards. Most of this page comes from there: the long lists of places, the languages, the relatives of a title and the ceiling. Twelve of those postings are now [part of the tests](../tests/test_scoring_real.py).
 
-They showed that the place weighed too little. For one and the same internship, Madrid was worth about 5 % more than Amsterdam. Now it is this:
+They also showed that the place weighed too little. For one and the same internship, Madrid was worth about 5 % more than Amsterdam. Now it is this:
 
 | The same internship in | Score |
 |---|---|
@@ -61,6 +61,8 @@ They showed that the place weighed too little. For one and the same internship, 
 | Barcelona | **88** |
 | Remote from Spain | **82** |
 | Amsterdam | **71** |
+
+And that it was slow: scoring 13,000 postings took about twenty minutes, because it took the accents off the same words again and again. Now it remembers them.
 
 Writing this page found one more. Hong Kong goes in the list of countries, and next to a list of cities it was taken for the country they were all in: a posting with Madrid among seven places was read as one in Asia. It has its test now.
 
