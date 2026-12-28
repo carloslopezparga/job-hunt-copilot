@@ -18,7 +18,7 @@ def _build(root: Path, target: Path) -> None:
 def _content(file: Path) -> str:
     if file.suffix == ".pdf":  # the bytes change with the version of reportlab
         return "\n".join(page.extract_text() for page in PdfReader(file).pages)
-    # The page says where the drafts are, and Windows writes that folder with its own bar.
+    # The page says where the drafts are, and Windows writes that folder with a backslash.
     return file.read_text(encoding="utf-8").replace("demo\\", "demo/")
 
 
