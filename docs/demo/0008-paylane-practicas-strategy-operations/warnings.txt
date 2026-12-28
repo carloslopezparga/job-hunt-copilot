@@ -1,0 +1,3 @@
+translation: no 'es' text for projects[2].bullets[0]; used the English version
+translation: no 'es' text for projects[2].description; used the English version
+translation: no 'es' text for motivations.fintech; used the English version

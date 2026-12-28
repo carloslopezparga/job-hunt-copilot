@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import os
 import re
 from pathlib import Path
 
@@ -25,11 +26,23 @@ def _md(text: str) -> str:
     return text.replace("|", "\\|").replace("\n", " ").strip()
 
 
+def _folder_link(folder: Path, base: Path | None) -> str:
+    """A link that works from the file, which will be in ``base``."""
+    if base is None:
+        return f"`{folder.as_posix()}`"
+    try:
+        target = Path(os.path.relpath(folder, base)).as_posix()
+    except ValueError:  # another drive, on Windows
+        return f"`{folder}`"
+    return f"[`{target}`]({target})"
+
+
 def render_markdown(
     records: list[JobRecord],
     generated_at: dt.datetime,
     threshold: float,
     prepared: dict[int, Path] | None = None,
+    base: Path | None = None,
 ) -> str:
     prepared = prepared or {}
     lines = [
@@ -59,7 +72,7 @@ def render_markdown(
             f"- **Tracker id:** {r.id}",
         ]
         if r.id in prepared:
-            lines.append(f"- **Prepared material:** `{prepared[r.id]}`")
+            lines.append(f"- **Prepared material:** {_folder_link(prepared[r.id], base)}")
         lines += ["", f"> {excerpt(r.job.description) or '(no description)'}", ""]
     return "\n".join(lines).rstrip() + "\n"
 

@@ -65,8 +65,10 @@ SVG (see `.design/README.md`), never committed as font files.
 ## Scope
 
 - **README assets** follow this system.
-- **No web UI or demo** exists in this repository: the product is a CLI, a Telegram bot,
-  generated files and a markdown shortlist. There is no CSS to restyle.
+- **The page of `jobhunt report`** has its own tokens, at the top of
+  `src/jobhunt/templates/report.css.j2`: it is read in light and in dark, and its colours are the
+  ones of the README pictures. Cyan is what a posting earns; orange, what limits it. Chakra Petch
+  (SIL Open Font License 1.1, next to the file) for headings and figures; the system font for the rest.
 - **Out of scope on purpose:** the generated CV PDF, cover letters and LinkedIn notes. They
   go to recruiters, so they stay neutral, print-safe black on white.
 - `docs/readme/hero.svg` is the previous banner and no longer follows this system; the README

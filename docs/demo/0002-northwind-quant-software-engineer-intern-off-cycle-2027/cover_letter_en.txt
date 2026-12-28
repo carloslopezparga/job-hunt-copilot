@@ -1,0 +1,12 @@
+Dear Northwind Quant Hiring Team,
+
+I am writing to apply for the Software Engineer Intern (Off-Cycle 2027) position at Northwind Quant. I am currently studying for a BSc in Industrial Technology Engineering at Universidad Politécnica de Madrid — ETSII, graduating in 2027.
+
+As Data & Simulation Engineer at UPM Motorsport (Formula Student team), I built a Python lap-time simulator used by the team to compare gear ratios before track tests. I also automated telemetry cleaning with pandas, cutting post-test analysis from two days to half a day. In my project "Momentum backtester", I implemented vectorised and event-driven backtests in Python with transaction costs and slippage. I also evaluated Sharpe ratio and drawdown statistics across 20 years of daily data.
+
+This role draws on skills I list on my CV, including Python, C++ and Git. I speak Spanish (native), English (C1, Cambridge C1 Advanced (2022)) and French (B1). Building my own backtester taught me how much rigour separates a good-looking idea from a robust strategy, and I want to learn that discipline from practitioners.
+
+I would be available from June 2027 to December 2027. Thank you for considering my application; I would welcome the opportunity to discuss how I could contribute to Northwind Quant.
+
+Kind regards,
+Alex Example Martín

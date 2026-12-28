@@ -175,10 +175,30 @@ offers that need a visa you lack; tiers preferred/acceptable/other). Jobs that w
 the tracker before your first `run` are never reported. The shortlist markdown has company,
 title, location, score, reason, link and a description excerpt.
 
+Add `--report output/report.html` to get the [page to go through them](#6-go-through-them-jobhunt-report) too.
+
 With `--prepare`, nothing is generated if `profile.yaml` still has `TODO` fields: you get a
 warning and the rest of the run (listing, export, notifications) still happens.
 
-## 6. Track your pipeline
+## 6. Go through them: `jobhunt report`
+
+```bash
+jobhunt report --open                   # output/report.html, in your browser
+jobhunt report --min-score 65           # only the ones worth preparing
+jobhunt report shortlist.html --all     # another file, with the rejected and discarded ones too
+```
+
+One HTML page with every posting: search, filter by state or by score, and open one to see how its
+score adds up criterion by criterion, copy the letter and the LinkedIn note, open the CV, tick off
+what to check before sending and copy the next command.
+
+It is a file on your disk. It loads nothing from the internet, and what you tick is remembered only
+by your browser. It has your letters in it, so keep it to yourself: `output/` is git-ignored.
+
+Scores are worked out again for today, so an offer whose dates have gone by can show less than in
+`jobhunt status`. By default it takes the best 200 (`--limit`).
+
+## 7. Track your pipeline
 
 ```bash
 jobhunt status                          # counts per state + table

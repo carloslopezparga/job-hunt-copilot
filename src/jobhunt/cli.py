@@ -7,6 +7,7 @@
     jobhunt prepare <id> [<id>...]   generate CV + cover letter + LinkedIn note to review
     jobhunt status [<id> [<state>]]  pipeline overview / job detail / update state
     jobhunt followups                applications due for a follow-up
+    jobhunt report                   one HTML page to go through the shortlist
     jobhunt bot                      Telegram bot: commands, buttons, daily search
     jobhunt export                   export the tracker to CSV
 
@@ -18,6 +19,7 @@ from __future__ import annotations
 import datetime as dt
 import os
 import shutil
+import webbrowser
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
@@ -39,6 +41,7 @@ from jobhunt.pipeline import (
     score_tracked,
 )
 from jobhunt.profile import SECTORS, Profile, ProfileError, load_profile
+from jobhunt.report import DEFAULT_LIMIT, write_report
 from jobhunt.scoring import assess_location
 from jobhunt.shortlist import render_markdown, write_markdown
 from jobhunt.sources import FixtureFetcher, HttpFetcher, load_companies
@@ -69,6 +72,13 @@ def _today() -> dt.date:
     """Today's date; JOBHUNT_TODAY=YYYY-MM-DD overrides it (demos and tests)."""
     override = os.environ.get("JOBHUNT_TODAY")
     return dt.date.fromisoformat(override) if override else dt.date.today()
+
+
+def _now() -> dt.datetime:
+    """The current time; with JOBHUNT_TODAY, 9:00 on that day."""
+    if os.environ.get("JOBHUNT_TODAY"):
+        return dt.datetime.combine(_today(), dt.time(9))
+    return dt.datetime.now()
 
 
 def _settings(ctx: typer.Context) -> Settings:
@@ -472,6 +482,10 @@ def run_cmd(
     export: Annotated[
         Path | None, typer.Option(help="Save the shortlist as markdown (e.g. shortlist.md).")
     ] = None,
+    report: Annotated[
+        Path | None,
+        typer.Option(help="Write the HTML page of `jobhunt report` too (e.g. output/report.html)."),
+    ] = None,
     lang: Annotated[str | None, typer.Option(help="en | es for --prepare (default: auto).")] = None,
     llm: Annotated[
         str, typer.Option(help="Optional polishing for --prepare: none | anthropic.")
@@ -533,8 +547,12 @@ def run_cmd(
 
         if export:
             dirs = {i: p.directory for i, p in prepared.items()}
-            content = render_markdown(shortlist, dt.datetime.now(), threshold, dirs)
+            content = render_markdown(shortlist, _now(), threshold, dirs, export.parent)
             console.print(f"Shortlist saved to {write_markdown(export, content)}")
+
+        if report:
+            page, count = write_report(tracker, profile, _today(), report)
+            console.print(f"Report with {count} posting(s): {page}")
 
         if notify == "telegram":
             _notify_telegram(shortlist, prepared)
@@ -711,6 +729,41 @@ def followups(
         "Write a short, polite follow-up yourself, then record it with "
         "[bold]jobhunt status <id> follow-up[/bold] (next reminder in 7 days)."
     )
+
+
+# ------------------------------------------------------------------------- report
+
+
+@app.command(name="report")
+def report_cmd(
+    ctx: typer.Context,
+    path: Annotated[
+        Path | None, typer.Argument(help="HTML file to write (default: report.html in --out).")
+    ] = None,
+    min_score: Annotated[int, typer.Option(help="Only postings at or above this score.")] = 0,
+    limit: Annotated[int, typer.Option(help="Only the best N postings.")] = DEFAULT_LIMIT,
+    everything: Annotated[
+        bool, typer.Option("--all", help="Also the rejected and discarded ones.")
+    ] = False,
+    open_: Annotated[bool, typer.Option("--open", help="Open it in your browser.")] = False,
+) -> None:
+    """One HTML page to go through the shortlist: how each score adds up, the drafts ready to
+    copy, a checklist and the next command. It is a file on your disk: nothing is uploaded."""
+    profile = _profile(ctx)
+    page = path or _settings(ctx).out / "report.html"
+    with _tracker(ctx) as tracker:
+        page, count = write_report(
+            tracker,
+            profile,
+            _today(),
+            page,
+            min_score=min_score,
+            limit=limit,
+            everything=everything,
+        )
+    console.print(f"Report with {count} posting(s): {page}")
+    if open_:
+        webbrowser.open(page.resolve().as_uri())
 
 
 # ------------------------------------------------------------------------- export

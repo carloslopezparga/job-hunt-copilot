@@ -68,6 +68,11 @@ class ScoreResult:
     excluded: str | None = None
     location: LocationAssessment | None = None
     caps: list[str] = field(default_factory=list)  # hard requirements the offer fails
+    # How the score was reached, for `jobhunt report`: weighted average, then the multiplier
+    # of the place, then the lowest of the limits.
+    raw: float = 0.0
+    multiplier: float = 1.0
+    limits: list[tuple[int, str]] = field(default_factory=list)
 
     @property
     def explanation(self) -> str:
@@ -375,7 +380,7 @@ def score_job(job: Job, profile: Profile, today: dt.date | None = None) -> Score
 
     total_weight = sum(weights.values()) or 1.0
     raw = sum(weights[k] * components[k] for k in components) / total_weight * 100
-    score = round(raw * _location_scores(location)[1])
+    multiplier = _location_scores(location)[1]
 
     caps = [
         reason
@@ -392,12 +397,12 @@ def score_job(job: Job, profile: Profile, today: dt.date | None = None) -> Score
         None,
     )
     excluded = f"'{keyword}' in title" if keyword else stale
+    limits = [(HARD_CAP, reason) for reason in caps]
     if excluded:
-        score = min(score, EXCLUDED_CAP)
+        limits.append((EXCLUDED_CAP, excluded))
     elif location.needs_visa:
-        score = min(score, VISA_CAP)
-    if caps:
-        score = min(score, HARD_CAP)
+        limits.append((VISA_CAP, "needs a visa you do not have"))
+    score = min([round(raw * multiplier), *(limit for limit, _ in limits)])
     return ScoreResult(
         score=score,
         components=components,
@@ -405,6 +410,9 @@ def score_job(job: Job, profile: Profile, today: dt.date | None = None) -> Score
         excluded=excluded,
         location=location,
         caps=caps,
+        raw=raw,
+        multiplier=multiplier,
+        limits=limits,
     )
 
 

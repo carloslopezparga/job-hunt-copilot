@@ -32,8 +32,8 @@ jobs:
 
       - name: Lint
         run: |
-          ruff check src tests
-          ruff format --check src tests
+          ruff check src tests scripts
+          ruff format --check src tests scripts
 
       - name: Test
         run: pytest -q
@@ -47,6 +47,7 @@ jobs:
           jobhunt discover --fixtures tests/fixtures
           jobhunt score --no-visa
           jobhunt prepare --top 2
-          jobhunt run --fixtures tests/fixtures --prepare --export output/shortlist.md --notify telegram
+          jobhunt run --fixtures tests/fixtures --prepare --export output/shortlist.md --report output/new.html --notify telegram
           jobhunt check-boards --fixtures tests/fixtures
+          jobhunt report
           jobhunt export output/applications.csv

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src '{{ style_hash }}'; script-src '{{ script_hash }}'; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Job shortlist, {{ day(today) }}</title>
+<style>{{ style }}</style>
+</head>
+<body>
+{% macro bar(offer) %}
+{% set at = namespace(x=0) %}
+<svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true">
+{% for c in offer.criteria %}
+<rect class="track" x="{{ at.x }}" width="{{ [c.possible - 0.8, 0.2]|max }}" height="4"/><rect class="fill" x="{{ at.x }}" width="{{ [c.possible - 0.8, 0.2]|max * c.share }}" height="4"/>
+{% set at.x = at.x + c.possible %}
+{% endfor %}
+</svg>
+{% endmacro %}
+{% macro command(text) %}
+<span class="command"><code>{{ text }}</code> <button type="button" class="copy" data-copy="{{ text }}">Copy</button></span>
+{% endmacro %}
+{% set reach = offers|selectattr("score", "ge", threshold)|list|length %}
+{% set drafted = offers|selectattr("drafts")|list|length %}
+<main>
+<div class="set" id="list">
+  <header>
+    <h1>Job shortlist</h1>
+    <p>{{ offers|length }} posting{{ "" if offers|length == 1 else "s" }} on {{ day(today) }}. {{ reach }} reach{{ "es" if reach == 1 }} {{ points(threshold) }}, the score worth preparing, and {{ drafted }} {{ "has" if drafted == 1 else "have" }} drafts.</p>
+  </header>
+{% if offers %}
+  <div class="scores">
+{% for bin in bins %}
+    <button type="button" class="bin" data-from="{{ loop.index0 * 10 }}" data-to="{{ 100 if loop.last else loop.index0 * 10 + 9 }}" aria-pressed="false" aria-label="Score {{ loop.index0 * 10 }} to {{ 100 if loop.last else loop.index0 * 10 + 9 }}: {{ bin|length }} posting{{ "" if bin|length == 1 else "s" }}"{{ " disabled" if not bin }}>
+      <span class="dots">{% for offer in bin %}<i class="{{ "ready" if offer.drafts else "good" if offer.score >= threshold else "low" }}"></i>{% endfor %}</span>
+      <span class="tick">{{ loop.index0 * 10 }}</span>
+    </button>
+{% endfor %}
+  </div>
+  <p class="key"><i class="ready"></i> With drafts <i class="good"></i> Worth preparing <i class="low"></i> Under {{ points(threshold) }}</p>
+  <form class="tools">
+    <label>Search <input type="search" id="search" placeholder="Company, title, place or skill" autocomplete="off"></label>
+    <label>State
+      <select id="state">
+        <option value="">All</option>
+{% for state in used_states %}
+        <option value="{{ state }}">{{ states[state] }}</option>
+{% endfor %}
+      </select>
+    </label>
+    <label>Order
+      <select id="order">
+        <option value="score">Best first</option>
+        <option value="posted">Newest first</option>
+      </select>
+    </label>
+  </form>
+  <p class="count" role="status" id="count"></p>
+  <ol class="offers">
+{% for offer in offers %}
+    <li data-id="{{ offer.record.id }}" data-score="{{ offer.score }}" data-state="{{ offer.record.status }}" data-posted="{{ offer.job.posted_at or offer.record.first_seen }}" data-text="{{ [offer.job.company, offer.job.title, offer.job.location, offer.job.sector or "", offer.job.workplace_type, offer.result.explanation]|join(" ")|lower }}">
+      <a href="#offer-{{ offer.record.id }}">
+        <span class="score">{{ offer.score }}</span>
+        <span class="what">
+          <strong>{{ offer.job.title }}</strong>
+          <span>{{ offer.job.company }}{% if offer.job.location %}, {{ offer.job.location }}{% endif %}</span>
+          <span class="foot">{{ bar(offer) }}{% if offer.record.status != "new" %}<span class="state">{{ states[offer.record.status] }}</span>{% endif %}</span>
+        </span>
+      </a>
+    </li>
+{% endfor %}
+  </ol>
+{% else %}
+  <p>Nothing to show yet. Run <code>jobhunt run</code> first, or lower <code>--min-score</code>.</p>
+{% endif %}
+  <footer>
+    <p>Nothing here has been sent to anyone: you decide, and you apply. This page has your letters in it, so keep it to yourself.</p>
+  </footer>
+</div>
+
+<div class="open">
+{% for offer in offers %}
+{% set job = offer.job %}
+{% set id = offer.record.id %}
+<article id="offer-{{ id }}" aria-labelledby="title-{{ id }}">
+  <a class="back" href="#list">All the postings</a>
+  <header>
+    <p class="company">{{ job.company }}</p>
+    <h2 id="title-{{ id }}" tabindex="-1">{{ job.title }}</h2>
+    <p class="facts">{{ [job.location, {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}.get(job.workplace_type), {"internship": "internship", "full_time": "full time", "part_time": "part time", "contract": "contract", "temporary": "temporary"}.get(job.employment_type), "posted " ~ day(job.posted_at) if job.posted_at]|select|join(" · ") }}</p>
+{% if offer.url %}
+    <p><a class="button" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">Open the posting</a></p>
+{% endif %}
+  </header>
+
+  <section aria-labelledby="why-{{ id }}">
+    <h3 id="why-{{ id }}">Why {{ offer.score }}</h3>
+    <table class="why">
+      <thead><tr><th scope="col">What is scored</th><th scope="col">Points</th></tr></thead>
+      <tbody>
+{% for c in offer.criteria %}
+        <tr>
+          <th scope="row">{{ c.label }}<span>{{ c.note }}</span></th>
+          <td><svg class="bar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4"/><rect class="fill" width="{{ 100 * c.share }}" height="4"/></svg><b>{{ points(c.points) }}</b> of {{ points(c.possible) }}</td>
+        </tr>
+{% endfor %}
+      </tbody>
+    </table>
+    <p class="sum">They add up to <b>{{ points(offer.result.raw) }}</b>.
+{% if offer.result.multiplier != 1 %}
+      The place takes it to {{ (offer.result.multiplier * 100)|round|int }}% of that: <b>{{ (offer.result.raw * offer.result.multiplier)|round|int }}</b>.
+{% endif %}
+{% if offer.limit %}
+      <span class="limit">Limited to {{ offer.limit[0] }}: {{ offer.limit[1] }}.</span>
+{% endif %}
+    </p>
+  </section>
+
+  <section aria-labelledby="drafts-{{ id }}">
+    <h3 id="drafts-{{ id }}">Drafts</h3>
+{% if offer.drafts %}
+{% if offer.drafts.cv %}
+    <p><a class="button quiet" href="{{ offer.drafts.cv }}" target="_blank">Open the CV (PDF)</a></p>
+{% endif %}
+{% if offer.drafts.letter %}
+    <details open>
+      <summary>Cover letter <span>{{ offer.drafts.letter_words }} words</span></summary>
+      <div class="paper" id="letter-{{ id }}">{{ offer.drafts.letter }}</div>
+      <button type="button" class="copy" data-from-id="letter-{{ id }}">Copy the letter</button>
+    </details>
+{% endif %}
+{% if offer.drafts.note %}
+    <details>
+      <summary>LinkedIn note <span>{{ offer.drafts.note|length }} of {{ note_limit }} characters</span></summary>
+      <div class="paper" id="note-{{ id }}">{{ offer.drafts.note }}</div>
+      <button type="button" class="copy" data-from-id="note-{{ id }}">Copy the note</button>
+    </details>
+{% endif %}
+{% if offer.drafts.warnings %}
+    <details>
+      <summary>Warnings <span>{{ offer.drafts.warnings|length }}</span></summary>
+      <ul>{% for warning in offer.drafts.warnings %}<li>{{ warning }}</li>{% endfor %}</ul>
+    </details>
+{% endif %}
+{% else %}
+    <p>None yet{% if offer.score < threshold %}, and with {{ offer.score }} it may not be worth it{% endif %}. To write them: {{ command("jobhunt prepare " ~ id) }}</p>
+{% endif %}
+  </section>
+
+{% if offer.drafts %}
+  <section aria-labelledby="before-{{ id }}">
+    <h3 id="before-{{ id }}">Before you send it</h3>
+    <ul class="checks">
+{% for step in ["Every line of the CV and the letter is true, and you can defend it in an interview", "[Name] in the LinkedIn note is now the name of a person", "The posting is still open and the requirements match", "You have applied yourself, on the company's site"] %}
+      <li><label><input type="checkbox" data-check="{{ job.uid }}:{{ loop.index }}"> <span>{{ step }}</span></label></li>
+{% endfor %}
+    </ul>
+    <p>Then write it down: {{ command("jobhunt status " ~ id ~ " applied") }}</p>
+  </section>
+{% endif %}
+
+  <section aria-labelledby="posting-{{ id }}">
+    <h3 id="posting-{{ id }}">The posting</h3>
+    <details>
+      <summary>What it says <span>{{ job.description.split()|length }} words</span></summary>
+      <div class="text">{{ job.description or "It has no description." }}</div>
+    </details>
+{% if offer.history %}
+    <details>
+      <summary>What has happened <span>{{ offer.history|length }} step{{ "" if offer.history|length == 1 else "s" }}</span></summary>
+      <ol class="history">{% for event in offer.history %}<li><time>{{ day(event.at) }}</time> {{ states.get(event.to_status, event.to_status) }}{% if event.note %}: {{ event.note }}{% endif %}</li>{% endfor %}</ol>
+    </details>
+{% endif %}
+{% if offer.record.next_followup_at %}
+    <p>Follow up on {{ day(offer.record.next_followup_at) }}.</p>
+{% endif %}
+  </section>
+</article>
+{% endfor %}
+  <p class="empty">Choose a posting from the list.</p>
+</div>
+</main>
+<p role="status" id="said" class="unseen"></p>
+<script>{{ script }}</script>
+</body>
+</html>
