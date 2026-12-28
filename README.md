@@ -22,7 +22,7 @@
 ## What it does
 
 1. **Finds.** Reads the public Greenhouse, Lever and Ashby job-board APIs of the employers in `companies.yaml`.
-2. **Scores.** Rates each posting from 0 to 100 against your `profile.yaml`, with one line that says why.
+2. **Scores.** Rates each posting from 0 to 100 against your `profile.yaml`, with one line that says why. What it had to learn for that: [what a posting says and what it means](docs/CASE_STUDY.md).
 3. **Drafts.** For the best matches, writes a tailored CV (PDF), a cover letter and a LinkedIn note, using only facts you wrote.
 4. **Follows up.** Tracks everything in SQLite and reminds you after 7 days.
 

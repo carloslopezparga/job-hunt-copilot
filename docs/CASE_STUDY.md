@@ -1,0 +1,75 @@
+[← README](../README.md)
+
+# What a posting says and what it means
+
+A search for words finds *Madrid*, *remote* and *French* in a job posting. It does not know whether Madrid is the place or one of seven, whether *remote* is remote from here, or whether French is required or a plus. The score depends on knowing it, so these are the things the rules had to learn.
+
+The examples are for the [candidate of the demo](../profile.example.yaml): lives in Madrid, can work anywhere in the EU, speaks Spanish and English. A [test](../tests/test_case_study.py) reads this page and checks every line.
+
+## 1. A place is more than its name
+
+| It says | What it is |
+|---|---|
+| `Remote - EU` | **Possible.** From home |
+| `US-Remote` | **Needs a visa.** Remote, but not from here |
+| `San Francisco, CA` | **Needs a visa.** CA is California |
+| `Toronto, ON, CA` | **Needs a visa.** And here CA is Canada |
+| `Tres Cantos` | **Possible.** It is in Spain, though it does not say so |
+| `Lisbon or Madrid` | **Madrid.** One of two is a real choice |
+| `London, Madrid, Montreal, Bangalore, Singapore, Hong Kong, Warsaw` | **Possible,** but not Madrid: seven places are none in particular |
+
+## 2. A language is required, or it is not
+
+| It says | Required |
+|---|---|
+| `Sales Intern, French Market (6 months)` | **French,** and nobody wrote *fluent* |
+| `Bilingual French/German` | **French, German** |
+| `Native speakers of French are preferred. German a bonus.` | **Nothing** |
+| `Se valora el francés` | **Nothing** |
+| `We are a cloud native company based in the French Quarter of the story` | **Nothing,** though it has *native* and *French* in it |
+
+## 3. A job title has relatives
+
+Looking for *software engineer*:
+
+| The title | Is it one? |
+|---|---|
+| `Software Engineering Intern` | **Yes** |
+| `Hardware Engineer Intern` | **No** |
+| `Engine Room Technician` | **No,** and it starts with the same letters |
+
+## 4. Some facts are not worth points
+
+They decide. The candidate is studying until the end of May and until then can only work from home. This is one real internship in Madrid that starts in February:
+
+| The same internship | Score |
+|---|---|
+| Remote | **85** |
+| On site | **40,** the most it can get |
+
+On site it is not a worse option: it is no option. Taking points off would leave it near the top of the list, so what it gets is a ceiling, and the reason in writing. A language you do not speak and the wrong kind of contract work the same way.
+
+## 5. What twelve real postings changed
+
+The first rules, of 7 October 2026, were tried on made-up postings, and those say what you expect them to say. The next day they met real ones, from the public boards. Most of this page comes from there: the long lists of places, the languages, the relatives of a title and the ceiling. Twelve of those postings are now [part of the tests](../tests/test_scoring_real.py).
+
+They also showed that the place weighed too little. For one and the same internship, Madrid was worth about 5 % more than Amsterdam. Now it is this:
+
+| The same internship in | Score |
+|---|---|
+| Madrid | **100** |
+| Barcelona | **88** |
+| Remote from Spain | **82** |
+| Amsterdam | **71** |
+
+And that it was slow: scoring 13,000 postings took about twenty minutes, because it took the accents off the same words again and again. Now it remembers them.
+
+Writing this page found one more. Hong Kong goes in the list of countries, and next to a list of cities it was taken for the country they were all in: a posting with Madrid among seven places was read as one in Asia. It has its test now.
+
+## What it still does not know
+
+- **Cities that are not in its list.** It says that it does not know them instead of guessing.
+- **Sponsorship.** It works out visas by country. A company that offers one is not noticed.
+- **Unusual ways of saying things.** The rules look for phrases, and somebody will always write another one.
+
+The score decides what to read first, not what to think. [More limits](limitations-and-ethics.md).

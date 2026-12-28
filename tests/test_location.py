@@ -87,6 +87,10 @@ def test_tiers(location, expected):
         ("Lisbon or Madrid", "preferred"),
         ("New York, NY; London, UK", "visa"),
         ("Spain, Portugal", "acceptable"),
+        # a country that is also a city does not hide the rest of the list
+        ("Madrid, Singapore", "preferred"),
+        ("London, Hong Kong", "visa"),
+        ("London, Madrid, Montreal, Bangalore, Singapore, Hong Kong, Warsaw", "acceptable"),
     ],
 )
 def test_multi_location_strings_use_the_best_place(location, expected):
