@@ -6,7 +6,7 @@ As Data & Simulation Engineer at UPM Motorsport (Formula Student team), I built 
 
 This role draws on skills I list on my CV, including Python, SQL, machine learning, PyTorch and scikit-learn. I speak Spanish (native), English (C1, Cambridge C1 Advanced (2022)) and French (B1). I enjoy turning messy data into models that people actually use, as I did with our team's telemetry, and I want to learn how production ML systems are built and evaluated.
 
-I would be available from October 2026 to May 2027, working remotely alongside my studies. Thank you for considering my application; I would welcome the opportunity to discuss how I could contribute to Helix AI.
+I am available now, until May 2027, working remotely alongside my studies. Thank you for considering my application; I would welcome the opportunity to discuss how I could contribute to Helix AI.
 
 Kind regards,
 Alex Example Martín

@@ -4,7 +4,7 @@
 
 Una búsqueda por palabras encuentra *Madrid*, *remote* y *French* en una oferta. No sabe si Madrid es el sitio o uno de siete, si *remote* es remoto desde aquí, ni si el francés es obligatorio o un plus. La nota depende de saberlo, así que estas son las cosas que las reglas tuvieron que aprender.
 
-Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en Madrid, puede trabajar en toda la UE y habla español e inglés. Una [prueba](../tests/test_case_study.py) lee esta página y comprueba cada línea.
+Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en Madrid, puede trabajar en toda la UE y habla español e inglés. Una [prueba](../tests/test_case_study.py) lee esta página y prueba sus ejemplos.
 
 ## 1. Un sitio es más que su nombre
 
@@ -109,6 +109,20 @@ También funciona al revés: 22 ofertas ya no dicen que hace falta un idioma que
 Leerlas todas llevaba más de un minuto y medio, y ahora lleva 26 segundos: la mayoría de las palabras no están en una oferta, y eso se ve antes que dónde están. La versión rápida y la lenta dan las mismas 12.539 notas.
 
 Siete de los 102 tablones habían cerrado o estaban vacíos. Cuatro de esas empresas solo habían cambiado de proveedor, así que ahora [`check-boards`](usage.md#2-discover-offers-and-keep-the-company-list-healthy) las busca en los otros y da su línea nueva.
+
+## 8. Los borradores también hay que leerlos
+
+Las cartas solo se habían escrito para la docena de ofertas de la demo, y parecían bien. Así que la misma persona escribió a todo el mundo: **17.870 ofertas de 154 tablones,** en inglés y en español. Son 35.740 cartas, y algunas decían cosas que no eran verdad:
+
+| Lo que decía la carta | En cuántas | Lo que era |
+|---|---|---|
+| «Anteriormente, como…» | 4.967 | El trabajo que tiene ahora |
+| «Disponible desde octubre de 2026» | 5.364 | Octubre ya había pasado |
+| Las clases de matemáticas, y no el trabajo de ingeniería | 15.018 | La oferta pedía «comunicación», como casi todas |
+
+Ahora «anteriormente» es solo para lo que fue antes, y un periodo que ya ha empezado empieza «ahora». La carta cuenta la última experiencia, salvo que otra diga claramente más a ese puesto, y una habilidad blanda cuenta la cuarta parte que una como Python. En las mismas cartas, las dos primeras son cero y las clases salen en 568.
+
+El CV también tenía una promesa que cumplir. «Una página» era verdad para la persona de la demo y mentira para cualquiera con dos trabajos y tres proyectos que contar. Ahora manda la página: se quedan fuera las líneas que menos importan, y se dice cuáles.
 
 ## Lo que todavía no sabe
 

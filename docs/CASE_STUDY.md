@@ -4,7 +4,7 @@
 
 A search for words finds *Madrid*, *remote* and *French* in a job posting. It does not know whether Madrid is the place or one of seven, whether *remote* is remote from here, or whether French is required or a plus. The score depends on knowing it, so these are the things the rules had to learn.
 
-The examples are for the [candidate of the demo](../profile.example.yaml): lives in Madrid, can work anywhere in the EU, speaks Spanish and English. A [test](../tests/test_case_study.py) reads this page and checks every line.
+The examples are for the [candidate of the demo](../profile.example.yaml): lives in Madrid, can work anywhere in the EU, speaks Spanish and English. A [test](../tests/test_case_study.py) reads this page and tries its examples.
 
 ## 1. A place is more than its name
 
@@ -109,6 +109,20 @@ It works in the other direction too: 22 postings no longer say that they need a 
 Reading them all took more than a minute and a half, and now it takes 26 seconds: most words are not in a posting, and that is quicker to see than where they are. The quick version and the slow one give the same 12,539 scores.
 
 Seven of the 102 boards had closed or were empty. Four of those companies had only changed provider, so now [`check-boards`](usage.md#2-discover-offers-and-keep-the-company-list-healthy) looks for them at the others and gives their new line.
+
+## 8. The drafts have to be read too
+
+The letters had only been written for the dozen postings of the demo, and they looked right. So the same candidate wrote to everybody: **17,870 postings of 154 boards,** in English and in Spanish. That is 35,740 letters, and some of them said things that were not true:
+
+| What the letter said | In how many | What it was |
+|---|---|---|
+| "Previously, as…" | 4,967 | The job the candidate has now |
+| "Available from October 2026" | 5,364 | October had passed |
+| The maths lessons, and not the engineering job | 15,018 | The posting asked for "communication", as nearly all do |
+
+Now "previously" is only for what came before, and a period that has begun starts "now". The letter tells the latest experience, unless another one says clearly more to that job, and a soft skill counts a quarter of one like Python. Over the same letters, the first two are zero and the lessons appear in 568.
+
+The CV had a promise to keep as well. "One page" was true for the candidate of the demo and false for anybody with two jobs and three projects to explain. Now the page comes first: the least relevant lines stay out, and you are told which.
 
 ## What it still does not know
 

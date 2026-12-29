@@ -27,6 +27,18 @@ from jobhunt.textutils import contains_term, find_terms
 
 MAX_PROJECTS = 3
 MAX_BULLETS_PER_ITEM = 4
+# Almost every posting asks for these, so they say little about which experience fits it.
+SOFT_SKILLS = {
+    "adaptability", "attention to detail", "collaboration", "communication", "creativity",
+    "critical thinking", "leadership", "organisation", "organization", "presentation",
+    "presentations", "problem solving", "problem-solving", "public speaking", "teamwork",
+    "time management",
+    "adaptabilidad", "atención al detalle", "colaboración", "comunicación", "creatividad",
+    "gestión del tiempo", "hablar en público", "liderazgo", "organización", "pensamiento crítico",
+    "presentaciones", "resolución de problemas", "trabajo en equipo",
+}  # fmt: skip
+SOFT = 0.25  # what one of them counts, against a skill of the job itself
+LATEST = 1.5  # how much more another experience has to matter to go before the latest one
 
 
 @dataclass
@@ -73,11 +85,21 @@ class TailoredProfile:
     keywords: list[str]
     window: AvailabilityWindow | None
     warnings: list[str] = field(default_factory=list)
+    today: dt.date = field(default_factory=dt.date.today)
 
     @property
-    def top_experience(self) -> TailoredItem | None:
-        ranked = sorted(self.experience, key=lambda i: i.relevance, reverse=True)
-        return ranked[0] if ranked else None
+    def experience_to_tell(self) -> list[TailoredItem]:
+        """The experience as a letter tells it: the latest first, unless another one clearly says
+        more to this job."""
+        latest = self.experience[0] if self.experience else None
+        lead = {id(latest): LATEST}
+        return sorted(self.experience, key=lambda i: i.relevance + lead.get(id(i), 0), reverse=True)
+
+    @property
+    def graduated(self) -> bool:
+        """The first degree is finished: nobody is "currently studying" for it."""
+        degree = self.education[0]
+        return bool(degree.end) and not degree.expected and degree.end < f"{self.today:%Y-%m}"
 
     @property
     def top_project(self) -> TailoredItem | None:
@@ -96,15 +118,22 @@ def job_keywords(profile: Profile, job: Job) -> list[str]:
     return find_terms(text, list(vocabulary.values()))
 
 
+def _weight(keyword: str) -> float:
+    return SOFT if keyword.lower() in SOFT_SKILLS else 1.0
+
+
 def _relevance(text: str, tags: list[str], keywords: list[str]) -> tuple[float, list[str]]:
     in_text = [k for k in keywords if contains_term(text, k)]
     in_tags = [k for k in keywords if k.lower() in {t.lower() for t in tags}]
     matched = list(dict.fromkeys([*in_tags, *in_text]))
-    return len(in_tags) * 1.0 + len(in_text) * 1.5, matched
+    return sum(map(_weight, in_tags)) + 1.5 * sum(map(_weight, in_text)), matched
 
 
 def _rank_bullets(bullets: list[str], keywords: list[str]) -> list[str]:
-    scored = [(sum(contains_term(b, k) for k in keywords), -i, b) for i, b in enumerate(bullets)]
+    scored = [
+        (sum(_weight(k) for k in keywords if contains_term(b, k)), -i, b)
+        for i, b in enumerate(bullets)
+    ]
     scored.sort(reverse=True)
     return [b for *_, b in scored][:MAX_BULLETS_PER_ITEM]
 
@@ -174,6 +203,7 @@ def tailor(
     profile: Profile, job: Job, lang: str = "en", today: dt.date | None = None
 ) -> TailoredProfile:
     warnings: list[str] = []
+    today = today or dt.date.today()
     keywords = job_keywords(profile, job)
 
     experience = [
@@ -229,6 +259,7 @@ def tailor(
         keywords=keywords,
         window=best_window(job, profile, today),
         warnings=list(dict.fromkeys(warnings)),
+        today=today,
     )
 
 
@@ -266,6 +297,22 @@ def format_month(value: str, lang: str) -> str:
 def format_long_month(day: dt.date, lang: str) -> str:
     month = _MONTHS_LONG.get(lang, _MONTHS_LONG["en"])[day.month - 1]
     return f"{month} de {day.year}" if lang == "es" else f"{month} {day.year}"
+
+
+def grade_in(grade: str, lang: str) -> str:
+    """'8.1/10' is '8,1/10' in Spanish."""
+    return re.sub(r"(?<=\d)\.(?=\d)", ",", grade) if lang == "es" else grade
+
+
+def place_in(name: str, lang: str) -> str:
+    """A school or an employer after "in": Spanish says «en la Universidad…», «en el Instituto…»."""
+    if lang != "es":
+        return name
+    if re.match(
+        r"(universi(dad|tat|dade)|escuela|escola|facultad|facultat|academia)\b", name, re.I
+    ):
+        return f"la {name}"
+    return f"el {name}" if re.match(r"(instituto|institut|colegio|centro)\b", name, re.I) else name
 
 
 def date_range(start: str, end: str, lang: str) -> str:
