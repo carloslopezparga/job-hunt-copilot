@@ -54,6 +54,7 @@ def discover_tracked(
     )
     if whole_list:
         gone += tracker.mark_unread((c.ats, c.slug) for c in companies)
+    tracker.forget()
     return DiscoverySummary(
         inserted=stats.inserted,
         updated=stats.updated,
@@ -115,19 +116,23 @@ def score_tracked(
     on_job: Callable[[int, int], None] = lambda done, total: None,
 ) -> ScoringRun:
     """Score the jobs that are new or have been edited; re-score everything if forced or if the
-    profile (or the scoring logic) changed since the last scoring."""
+    profile (or the scoring logic) changed since the last scoring. The ones that their board has
+    taken down wait: they are scored if they come back."""
     fingerprint = scoring_fingerprint(profile)
     stored = tracker.get_meta(FINGERPRINT_KEY)
     if force:
-        reason, records = "forced", tracker.jobs()
+        reason = "forced"
     elif stored is not None and stored != fingerprint:
-        reason, records = "profile changed", tracker.jobs()
+        reason = "profile changed"
     elif stored is None and tracker.has_scores():
         # A database scored by a version that never stored a fingerprint: its scores come
         # from unknown rules, so recompute them all instead of trusting them.
-        reason, records = "migrated database", tracker.jobs()
+        reason = "migrated database"
     else:
-        reason, records = "new jobs", tracker.jobs(unscored_only=True)
+        reason = "new jobs"
+    if reason != "new jobs":
+        tracker.score_when_back()
+    records = tracker.jobs(unscored_only=reason == "new jobs", listed_only=True)
     enough, risen = profile.scoring.min_score_to_prepare, []
     for start in range(0, len(records), BATCH):
         scores = []

@@ -6,7 +6,13 @@ import datetime as dt
 import pytest
 
 from jobhunt.models import Job
-from jobhunt.tracker import FOLLOWUP_DAYS, Tracker, TrackerError, normalize_status
+from jobhunt.tracker import (
+    FOLLOWUP_DAYS,
+    SAME_SEASON_DAYS,
+    Tracker,
+    TrackerError,
+    normalize_status,
+)
 
 DAY0 = dt.date(2026, 10, 7)
 
@@ -79,6 +85,23 @@ def test_a_posting_that_leaves_its_board(tracker, clock):
     assert tracker.mark_gone("lever", "paylane") == 1  # number 1 now; 2 was already counted
     tracker.upsert_jobs([job(2)])  # and back again
     assert tracker.get(2).gone_at is None
+
+
+def test_what_nobody_touched_is_forgotten_a_season_later(tracker, clock):
+    tracker.upsert_jobs([job(n) for n in range(1, 7)])
+    tracker.set_status(2, "applied")
+    tracker.set_status(3, "discarded")
+    tracker.add_note(4, "ask Marta")
+    clock.day += dt.timedelta(days=1)
+    tracker.upsert_jobs([job(5)])
+    tracker.mark_gone("lever", "paylane")
+    gone = clock.day
+    clock.day = gone + dt.timedelta(days=SAME_SEASON_DAYS)
+    assert tracker.forget() == 0  # until then it may be posted again
+    clock.day += dt.timedelta(days=1)
+    assert tracker.forget() == 2  # 1 and 6; number 5 is still on its board
+    assert [r.id for r in sorted(tracker.jobs(), key=lambda r: r.id)] == [2, 3, 4, 5]
+    assert tracker.history(2) and not tracker.history(1)
 
 
 def test_the_same_offer_posted_again_keeps_its_place_with_the_new_link(tracker, clock):
