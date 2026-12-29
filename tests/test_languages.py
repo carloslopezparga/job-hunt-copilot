@@ -30,6 +30,16 @@ from jobhunt.textutils import find_roles
         ("French (spoken and written) must be flawless", ["French"]),
         ("Flawless English and Portuguese, with executive presence", ["English", "Portuguese"]),
         ("Native or C2 level of Polish", ["Polish"]),
+        ("Written and verbal in Danish", ["Danish"]),
+        # and how the ones in Spanish ask for it
+        ("Imprescindible francés", ["French"]),
+        ("Se requiere alemán", ["German"]),
+        ("Hablas con soltura italiano", ["Italian"]),
+        ("Puedes comunicarte en alemán y colaborar con distintos equipos", ["German"]),
+        ("Habilidades de comunicación, tanto escritas como verbales, en francés", ["French"]),
+        ("Buen conocimiento del francés para trabajar con los equipos", ["French"]),
+        ("Dominio hablado y escrito del portugués", ["Portuguese"]),
+        ("Francés B2", ["French"]),
     ],
 )
 def test_requirements_are_detected(text, expected):
@@ -62,11 +72,40 @@ def test_a_market_asks_for_its_language_only_in_the_title(profile):
         "Lead the German public sector business with a strong French market presence",
         "Valid German work rights are required",
         "You add the polish required in front of a customer",
+        "Conocimiento del mercado francés de reparación",
+        "Imprescindible experiencia en el mercado alemán",
         "",
     ],
 )
 def test_nice_to_haves_and_noise_are_not_requirements(text):
     assert required_languages(text) == []
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [  # as real postings say it
+        ("Fluent English and Dutch, other languages are a plus", ["English", "Dutch"]),
+        ("You are fluent in English and Dutch (French is a plus)", ["English", "Dutch"]),
+        ("Native fluency in Korean is required and fluent English is preferred", ["Korean"]),
+        ("Being an advanced English and Arabic speaker is a must, and if you speak Spanish, "
+         "Italian or Portuguese, it will be a plus", ["English", "Arabic"]),
+        ("Native level of Italian, plus fluent English", ["Italian", "English"]),
+        ("Fluent Japanese (must) and business English (preferred)", ["Japanese"]),
+        ("Fluent German (C2/native preferred, with credibility) is mandatory", ["German"]),
+        ("Fluent English and Korean required, any additional Asian language(s) would be an "
+         "advantage", ["English", "Korean"]),
+        ("Imprescindible francés, valorable alemán", ["French"]),
+        # all of it is about what is liked
+        ("Fluent English and French or additional European languages is an advantage", []),
+        ("Fluency in German, French and/or Italian considered a plus", []),
+        ("Professional French strongly preferred (much of our base is French-speaking)", []),
+        ("Full fluency in Arabic (preferred), with the ability to engage with the region", []),
+        ("Proficiency in Arabic (spoken and written) is beneficial", []),
+        ("Helpful, not required: cross-border experience or proficiency in German", []),
+    ],
+)  # fmt: skip
+def test_a_sentence_asks_for_one_and_likes_another(text, expected):
+    assert required_languages(text) == expected
 
 
 def test_of_several_languages_one_is_enough(profile):

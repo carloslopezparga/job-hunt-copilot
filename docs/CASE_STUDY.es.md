@@ -29,7 +29,8 @@ Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en 
 | `Bilingual French/German` | **Francés, alemán** |
 | `Fluent in French, Spanish, or German` | **Francés o español o alemán.** Con uno basta, y esta persona habla español |
 | `French is mandatory at a fluent level` | **Francés** |
-| `You are fluent in English (no French required)` | **Nada** |
+| `You are fluent in English (no French required)` | **Inglés** |
+| `Fluent in English and Danish, other languages are a plus` | **Inglés, danés** |
 | `Native speakers of French are preferred. German a bonus.` | **Nada** |
 | `Se valora el francés` | **Nada** |
 | `We are a cloud native company based in the French Quarter of the story` | **Nada,** aunque lleva *native* y *French* |
