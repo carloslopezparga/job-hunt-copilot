@@ -104,9 +104,10 @@ def yaml_line(check: BoardCheck) -> str:
 
 
 def promote(checks: list[BoardCheck], target: str | Path, today: dt.date) -> list[Company]:
-    """Append verified companies to ``target`` (companies.yaml), skipping ones already there."""
+    """Append verified companies to ``target`` (companies.yaml, or a new file), skipping ones
+    already there."""
     path = Path(target)
-    text = path.read_text(encoding="utf-8")
+    text = path.read_text(encoding="utf-8") if path.exists() else "companies:\n"
     known = _existing_keys(text)
     added: list[Company] = []
     lines = []

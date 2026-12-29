@@ -137,8 +137,9 @@ File-by-file layout: [docs/project-layout.md](docs/project-layout.md).
 
 ## Configuration
 
-Your settings live in `profile.yaml` (git-ignored) and `companies.yaml`. Environment variables,
-by name only; never commit their values:
+Your settings live in `profile.yaml` and `companies.mine.yaml`, the
+[companies you add or leave out](docs/usage.md#2-discover-offers-and-keep-the-company-list-healthy). Git ignores both, so an update never touches them.
+Environment variables, by name only; never commit their values:
 
 - `JOBHUNT_PROFILE`: profile file (same as `--profile`).
 - `JOBHUNT_COMPANIES`: employer list (same as `--companies`).

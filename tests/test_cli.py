@@ -97,6 +97,27 @@ def test_discover_company_filter(env, fixtures_dir):
     assert run("discover", "-c", "nope").exit_code == 1
 
 
+def test_discover_reads_your_own_list_too(env, root, fixtures_dir):
+    shared = env / "companies.yaml"
+    shared.write_bytes((root / "tests/fixtures/companies.sample.yaml").read_bytes())
+    (env / "companies.mine.yaml").write_text(
+        "companies: [{name: Helix AI, ats: ashby, slug: helixai, sector: fintech}]\n"
+        "skip: [paylane, Payline]\n"
+    )
+    whole = ("--companies", str(shared), "discover", "--fixtures", str(fixtures_dir))
+    out = run(*whole).output
+    assert "Fetching 3 boards (1 of yours, 1 left out, offline)" in out
+    assert "Paylane" not in out and "Helix AI: 4 postings" in out
+    assert 'companies.mine.yaml leaves out "Payline", and no company is called that.' in out
+    assert "Fetching 1 board (offline)" in run(*whole, "-c", "helixai").output
+
+    (env / "companies.mine.yaml").write_text("companies: [")
+    broken = run(*whole)
+    assert broken.exit_code == 1 and "companies.mine.yaml is not valid YAML" in " ".join(
+        broken.output.split()
+    )
+
+
 def test_score_lists_best_matches(env, fixtures_dir):
     run("discover", "--fixtures", str(fixtures_dir))
     result = run("score")

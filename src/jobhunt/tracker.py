@@ -372,16 +372,34 @@ class Tracker:
         fields = ", ".join(f"{f}=?" for f in now)
         self.conn.execute(f"UPDATE jobs SET {fields} WHERE id=?", (*now.values(), job_id))
 
-    def mark_gone(self, source: str, company_slug: str) -> int:
+    def mark_gone(self, source: str, company_slug: str, patience: int = 0) -> int:
         """After reading a board: whatever was on it before today and is not now has been taken
-        down. Returns how many are missing for the first time."""
+        down. With ``patience``, only what has not been seen for more than those days. Returns how
+        many are missing for the first time."""
+        since = (self.clock() - dt.timedelta(days=patience)).isoformat()
         with self.conn:
             cur = self.conn.execute(
                 "UPDATE jobs SET gone_at=? WHERE source=? AND company_slug=? AND last_seen<?"
                 " AND gone_at IS NULL",
-                (self._today(), source, company_slug, self._today()),
+                (self._today(), source, company_slug, since),
             )
         return cur.rowcount
+
+    def mark_unread(self, boards: Iterable[tuple[str, str]]) -> int:
+        """Nobody reads the other boards any more, so nobody would tell when their postings are
+        taken down: they stop being an option today. What you added by hand stays."""
+        read = {(source, slug) for source, slug in boards}
+        known = self.conn.execute(
+            "SELECT DISTINCT source, company_slug FROM jobs"
+            " WHERE gone_at IS NULL AND source != 'manual'"
+        ).fetchall()
+        unread = [(self._today(), *board) for board in map(tuple, known) if board not in read]
+        with self.conn:
+            cur = self.conn.executemany(
+                "UPDATE jobs SET gone_at=? WHERE source=? AND company_slug=? AND gone_at IS NULL",
+                unread,
+            )
+        return cur.rowcount if unread else 0
 
     def get(self, job_id: int) -> JobRecord:
         row = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()

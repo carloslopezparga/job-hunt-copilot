@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -12,7 +13,9 @@ from jobhunt.sources import (
     LeverSource,
     SourceError,
     discover,
+    follow,
     load_companies,
+    own_list,
 )
 from jobhunt.sources.base import iso_date, normalize_employment, normalize_workplace
 
@@ -173,6 +176,58 @@ def test_load_companies_validates(tmp_path):
     )
     with pytest.raises(ValueError, match="unknown ats"):
         load_companies(bad)
+
+
+def test_your_own_companies_go_over_the_shared_list(tmp_path):
+    shared, mine = tmp_path / "companies.yaml", tmp_path / "companies.mine.yaml"
+    shared.write_text(
+        "companies:\n"
+        "  - {name: One, ats: lever, slug: one, sector: fintech}\n"
+        "  - {name: Two Words, ats: ashby, slug: two, sector: fintech}\n"
+        "  - {name: Three, ats: greenhouse, slug: Three, sector: fintech}\n"
+    )
+    assert own_list(shared) == mine
+    alone = follow(shared)
+    assert [c.name for c in alone.companies] == ["One", "Two Words", "Three"]
+    assert (alone.own, alone.left_out, alone.nobody) == (0, 0, [])
+
+    mine.write_text(
+        "companies:\n"
+        "  - {name: Mine, ats: lever, slug: mine, sector: consulting}\n"
+        "  - {name: Three, ats: greenhouse, slug: three, sector: ai_tech}\n"  # for you, of AI
+        "skip: [two words, ONE, Nobody]\n"
+    )
+    both = follow(shared)
+    assert [(c.name, c.sector) for c in both.companies] == [
+        ("Three", "ai_tech"),
+        ("Mine", "consulting"),
+    ]
+    assert (both.own, both.left_out, both.nobody) == (2, 2, ["Nobody"])
+
+    mine.write_text("skip: [three]")  # only this, or nothing at all, is fine too
+    assert [c.name for c in follow(shared).companies] == ["One", "Two Words"]
+    mine.write_text("# later")
+    assert len(follow(shared).companies) == 3
+
+
+@pytest.mark.parametrize(
+    ("text", "said"),
+    [
+        ("companies: [{name: X, ats: workday, slug: x, sector: fintech}]", "unknown ats 'workday'"),
+        ("companies: [{name: X, ats: lever}]", "entry 0 needs name, ats, slug and sector"),
+        ("companies: [", "is not valid YAML"),
+        ("skip: Stripe", "a 'skip' list"),
+        ("- {name: X, ats: lever, slug: x, sector: fintech}", "a 'skip' list"),
+        ("companies: [{name: Caf\xe9, ats: lever, slug: x, sector: fintech}]", "is not in UTF-8"),
+    ],
+)
+def test_what_is_wrong_in_your_list_is_told_with_its_name(tmp_path, root, text, said):
+    shared, mine = tmp_path / "companies.yaml", tmp_path / "companies.mine.yaml"
+    shared.write_bytes((root / "companies.yaml").read_bytes())
+    mine.write_text(text, encoding="latin-1")
+    with pytest.raises(ValueError, match=re.escape(said)) as error:
+        follow(shared)
+    assert "companies.mine.yaml" in str(error.value)
 
 
 # --------------------------------------------------------------------- helpers

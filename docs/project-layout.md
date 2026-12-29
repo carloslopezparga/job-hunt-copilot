@@ -2,7 +2,7 @@
 
 # Project layout
 
-- [`companies.yaml`](../companies.yaml): employers read on every run (ATS + slug + sector)
+- [`companies.yaml`](../companies.yaml): employers read on every run (ATS + slug + sector). Yours, in `companies.mine.yaml` (git-ignored)
 - [`companies.candidates.yaml`](../companies.candidates.yaml): employers to verify with check-boards before adding
 - [`profile.template.yaml`](../profile.template.yaml): commented template → copy to profile.yaml (git-ignored)
 - [`profile.example.yaml`](../profile.example.yaml): fictional filled-in example (used by tests and the demo)

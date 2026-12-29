@@ -136,8 +136,9 @@ Archivo por archivo: [docs/project-layout.md](docs/project-layout.md).
 
 ## Configuración
 
-Tus ajustes viven en `profile.yaml` (que git ignora) y en `companies.yaml`. Variables de entorno,
-solo por su nombre; no subas nunca sus valores:
+Tus ajustes viven en `profile.yaml` y en `companies.mine.yaml`, las
+[empresas que añades o quitas](docs/usage.md#2-discover-offers-and-keep-the-company-list-healthy). Git ignora los dos, así que al actualizar no se tocan.
+Variables de entorno, solo por su nombre; no subas nunca sus valores:
 
 - `JOBHUNT_PROFILE`: archivo del perfil (como `--profile`).
 - `JOBHUNT_COMPANIES`: lista de empresas (como `--companies`).

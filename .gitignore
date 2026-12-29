@@ -221,6 +221,7 @@ __marimo__/
 
 # --- job-hunt-copilot: personal data & generated material (never commit) ---
 profile.yaml
+*.mine.yaml
 output/
 data/
 *.db

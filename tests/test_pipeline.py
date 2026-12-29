@@ -16,7 +16,7 @@ from jobhunt.pipeline import (
     score_tracked,
 )
 from jobhunt.profile import parse_profile
-from jobhunt.sources import FixtureFetcher, discover, load_companies
+from jobhunt.sources import FixtureFetcher, SourceError, discover, load_companies
 from jobhunt.tracker import Tracker
 
 TODAY = dt.date(2026, 10, 7)
@@ -216,3 +216,52 @@ def test_what_the_daily_run_tells(tmp_path, profile, root):
         board.postings = kept
         assert day(learnt) == ([], 0, 0)
         assert len(tracker.jobs(listed_only=True)) == 2
+
+
+def test_offers_that_nobody_looks_after_any_more_leave_the_list(tmp_path, fixtures_dir):
+    """A company that is no longer in the list, or that has moved to another provider: its postings
+    were there for ever, because only the board that is read tells what has been taken down."""
+    companies = load_companies(fixtures_dir / "companies.sample.yaml")
+    without = [c for c in companies if c.name != "Paylane"]
+    board, clock = FixtureFetcher(fixtures_dir), [TODAY]
+
+    def listed(t):
+        return {name: sum(r.job.company == name for r in t.jobs(listed_only=True))
+                for name in ("Paylane", "Helix AI", "By hand")}  # fmt: skip
+
+    with Tracker(tmp_path / "t.db", clock=lambda: clock[0]) as t:
+        discover_tracked(t, companies, board)
+        t.upsert_jobs([Job("manual", "1", "By hand", "by-hand", "Intern", "https://e.test/1")])
+        assert listed(t) == {"Paylane": 3, "Helix AI": 3, "By hand": 1}
+        t.set_status(next(r.id for r in t.jobs() if r.job.company == "Paylane"), "applied")
+        clock[0] += dt.timedelta(days=1)
+
+        # only some companies this time: it says nothing of the others
+        assert discover_tracked(t, without, board, whole_list=False).gone == 0
+        assert listed(t)["Paylane"] == 3
+
+        assert discover_tracked(t, without, board).gone == 3
+        assert listed(t) == {"Paylane": 0, "Helix AI": 3, "By hand": 1}
+        assert [r.job.company for r in t.jobs("applied")] == ["Paylane"]  # what you did stays
+        assert discover_tracked(t, without, board).gone == 0  # told once
+
+        discover_tracked(t, companies, board)  # and back in the list
+        assert listed(t)["Paylane"] == 3
+
+
+def test_a_board_that_fails_is_believed_after_a_week(tmp_path):
+    class Down(Boards):
+        def get_json(self, url, *, key):
+            raise SourceError("not found (404)", not_found=True)
+
+    up, companies, clock = Boards(), [Company("Co", "lever", "co", "fintech")], [TODAY]
+    up.put(1)
+    with Tracker(tmp_path / "t.db", clock=lambda: clock[0]) as t:
+        discover_tracked(t, companies, up)
+        gone = []
+        for _ in range(10):
+            clock[0] += dt.timedelta(days=1)
+            gone.append(discover_tracked(t, companies, Down()).gone)
+        assert gone == [0, 0, 0, 0, 0, 0, 0, 1, 0, 0]
+        discover_tracked(t, companies, up)  # it was only out of order
+        assert len(t.jobs(listed_only=True)) == 1

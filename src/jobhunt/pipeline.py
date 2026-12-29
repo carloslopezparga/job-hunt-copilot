@@ -30,19 +30,30 @@ class DiscoverySummary:
     errors: dict[str, str]  # company name -> error
 
 
+# A board that fails, or comes back empty, is more often a hiccup than a company that hires nobody:
+# it proves nothing. After more than these days without seeing an offer, it does.
+PATIENCE_DAYS = 7
+
+
 def discover_tracked(
     tracker: Tracker,
     companies: list[Company],
     fetcher: Fetcher,
     on_board: Callable[[Company], None] = lambda company: None,
+    *,
+    whole_list: bool = True,
 ) -> DiscoverySummary:
     """Fetch the boards and store the postings in the tracker. One failing board never
-    aborts the run."""
+    aborts the run. With ``whole_list``, the boards that are not here are no longer followed."""
     result = discover(companies, fetcher, on_board)
     jobs = deduplicate(result.jobs)
     stats = tracker.upsert_jobs(jobs)
-    # An empty board is more often a hiccup than a company that hires nobody: it proves nothing.
-    gone = sum(tracker.mark_gone(c.ats, c.slug) for c in companies if result.counts.get(c.name))
+    gone = sum(
+        tracker.mark_gone(c.ats, c.slug, 0 if result.counts.get(c.name) else PATIENCE_DAYS)
+        for c in companies
+    )
+    if whole_list:
+        gone += tracker.mark_unread((c.ats, c.slug) for c in companies)
     return DiscoverySummary(
         inserted=stats.inserted,
         updated=stats.updated,

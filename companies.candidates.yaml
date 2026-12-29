@@ -1,7 +1,8 @@
 # CANDIDATE employers - NOT used by `jobhunt discover`.
 #
-# Staging area for NEW employers: add entries under `companies:` (with the public
-# job-board URL in `notes`), verify them against the live APIs and promote the good ones:
+# Staging area for NEW employers of the shared list (yours go in companies.mine.yaml): add entries
+# under `companies:` (with the public job-board URL in `notes`), verify them against the live APIs
+# and promote the good ones:
 #
 #     jobhunt check-boards --file companies.candidates.yaml --promote companies.yaml
 #

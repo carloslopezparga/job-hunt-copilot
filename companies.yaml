@@ -1,5 +1,9 @@
 # Companies whose PUBLIC job boards the copilot reads.
 #
+# This file is updated with the project. Yours go in companies.mine.yaml, next to it, which git
+# ignores: the ones that you add, under `companies:`, and the ones here that you do not want, in
+# `skip: [name, slug]`.
+#
 #   name:    display name
 #   ats:     greenhouse | lever | ashby
 #   slug:    board token / handle as it appears in the public careers URL
