@@ -168,7 +168,7 @@ Está en inglés.
 | [Programador de tareas de Windows](docs/windows-task-scheduler.md) | `jobhunt run` a diario sin el bot, paso a paso y en PowerShell |
 | [Estructura del proyecto](docs/project-layout.md) | Qué hace cada archivo y cada módulo |
 | [Límites y ética](docs/limitations-and-ethics.md) | Lo que las reglas no saben hacer, y cómo usar la herramienta con justicia |
-| [Diseño](.design/README.md) | Colores y medidas, y cómo se rehace la portada |
+| [Diseño](.design/DESIGN.md) | Los colores, las letras y las reglas del informe, y por qué el CV va sin adornos |
 
 ## Licencia
 
