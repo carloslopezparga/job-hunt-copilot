@@ -27,7 +27,7 @@ from jobhunt.textutils import (
 )
 
 # Bump when scoring logic changes so stored scores are recomputed automatically.
-SCORING_VERSION = "6"
+SCORING_VERSION = "7"
 
 DEFAULT_WEIGHTS: dict[str, float] = {
     "role": 20,

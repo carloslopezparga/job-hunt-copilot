@@ -105,6 +105,7 @@ def rules() -> dict:
             "variants": textutils._ROLE_VARIANTS,
             "languages": languages.LANGUAGE_NAMES,
             "filler": sorted(languages._FILLER),
+            "soft": sorted(languages._SOFT_WORDS),
             "common": languages._COMMON,
             "months": dates._MONTHS,
             "seasons": dates._SEASONS,
@@ -123,6 +124,7 @@ def rules() -> dict:
             "market": js(languages._MARKET),
             "trigger": js(languages._TRIGGER),
             "softened": js(languages._SOFTENERS),
+            "clauses": js(languages._CLAUSES),
             "oneOf": js(languages._ONE_OF),
             "sentences": js(languages._SENTENCES),
             "seasonYear": js(dates._SEASON_YEAR),
@@ -258,6 +260,14 @@ SENTENCES = [
     "Duration: September 2027 - February 2028.",
     "Your contract ends in September 2027.",
     "Prácticas del 1 de febrero de 2027 al 31 de julio de 2027.",
+    "Fluent in German (French is a plus).",
+    "Fluent English and Danish, other languages are a plus.",
+    "Korean is required, and fluent English is preferred.",
+    "Fluent in Italian (preferred), with a good eye for numbers.",
+    "Native Polish, plus fluent English.",
+    "Imprescindible francés, valorable alemán.",
+    "Hablas con soltura italiano.",
+    "Portuguese B2.",
 ]
 # Whole postings in other languages, and one that says it all again in English.
 WHOLE = [

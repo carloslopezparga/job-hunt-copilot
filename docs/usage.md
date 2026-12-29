@@ -153,8 +153,9 @@ says why (`max 40: …`):
   better ("Italian Fluent", "Portuguese speaking", "fluent in German and English", "dominio
   del italiano"…, or "French Market" in the title), it is capped. Of "French, Spanish or German"
   one is enough. "… is a plus", "nice to have", "no French required" and "se valora" are not
-  requirements. A posting that is all written in a language you do not speak is capped too. A
-  profile language still marked `TODO` is not held against the offer.
+  requirements, and "fluent in German (French is a plus)" asks only for German. A posting that is
+  all written in a language you do not speak is capped too. A profile language still marked `TODO`
+  is not held against the offer.
 
 Titles containing an excluded keyword (`senior`, `staff`, `lead`…) or a past season
 ("Summer 2026") are capped at 15. Weights live in `profile.yaml → scoring.weights`.

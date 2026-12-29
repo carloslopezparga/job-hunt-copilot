@@ -24,6 +24,8 @@ PAGES = {
 SPANISH = {
     "Posible": "Possible",
     "Pide visado": "Needs a visa",
+    "Inglés": "English",
+    "Inglés, danés": "English, Danish",
     "Francés": "French",
     "Francés, alemán": "French, German",
     "Francés o español o alemán": "French or Spanish or German",
