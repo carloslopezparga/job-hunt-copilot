@@ -128,8 +128,8 @@ New matches can also reach your own Telegram chat, and `jobhunt add` records the
 
 - **Sources**: `sources/` (`greenhouse`, `lever`, `ashby`, `check`). Public job-board JSON APIs, standard-library HTTP.
 - **Core**: `profile.py`, `models.py`, `pipeline.py`. YAML profile, normalized jobs, discover → score → prepare steps.
-- **Scoring**: `scoring.py`, `location.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
-- **Tracker**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export.
+- **Scoring**: `scoring.py`, `dates.py`, `location.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
+- **Tracker**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export. It notices the postings that are edited or taken down.
 - **Generation**: `generator/`. Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard.
 - **Interfaces**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`, `report.py`. Typer CLI, Telegram Bot API (your own chat), markdown shortlist, one HTML page.
 

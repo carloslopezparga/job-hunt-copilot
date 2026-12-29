@@ -55,8 +55,9 @@ def test_upsert_inserts_updates_and_skips_duplicates(tracker, clock):
 
     clock.day = DAY0 + dt.timedelta(days=1)
     tracker.set_status(1, "prepared")
-    res = tracker.upsert_jobs([job(1, description="new text"), job(3, title="Data Intern 2")])
-    assert (res.inserted, res.updated, res.duplicates) == (0, 1, 1)
+    copy = job(3, title="Data Intern 2")  # on the board at the same time as number 2
+    res = tracker.upsert_jobs([job(1, description="new text"), job(2), copy])
+    assert (res.inserted, res.updated, res.duplicates) == (0, 2, 1)
 
     rec = tracker.get(1)
     assert rec.job.description == "new text"
@@ -64,6 +65,49 @@ def test_upsert_inserts_updates_and_skips_duplicates(tracker, clock):
     assert rec.first_seen == DAY0.isoformat()
     assert rec.last_seen == clock.day.isoformat()
     assert len(tracker.jobs()) == 2
+
+
+def test_a_posting_that_leaves_its_board(tracker, clock):
+    tracker.upsert_jobs([job(1), job(2), job(3, company="Other", company_slug="other")])
+    assert tracker.mark_gone("lever", "paylane") == 0  # all of them were seen today
+    clock.day += dt.timedelta(days=1)
+    tracker.upsert_jobs([job(1)])
+    assert tracker.mark_gone("lever", "paylane") == 1
+    assert [r.gone_at for r in map(tracker.get, (1, 2, 3))] == [None, "2026-10-08", None]
+    assert {r.id for r in tracker.jobs(listed_only=True)} == {1, 3} and len(tracker.jobs()) == 3
+    clock.day += dt.timedelta(days=1)
+    assert tracker.mark_gone("lever", "paylane") == 1  # number 1 now; 2 was already counted
+    tracker.upsert_jobs([job(2)])  # and back again
+    assert tracker.get(2).gone_at is None
+
+
+def test_the_same_offer_posted_again_keeps_its_place_with_the_new_link(tracker, clock):
+    tracker.upsert_jobs([job(1)])
+    tracker.set_status(1, "prepared")
+    clock.day += dt.timedelta(days=20)
+    res = tracker.upsert_jobs([job(77, title="Data Intern 1", posted_at="2026-10-27")])
+    assert (res.inserted, res.updated, res.duplicates) == (0, 1, 0)
+    rec = tracker.get(1)
+    assert (rec.job.uid, rec.job.url) == ("lever:paylane:77", "https://example.test/77")
+    assert rec.status == "prepared" and rec.first_seen == DAY0.isoformat()
+    assert tracker.upsert_jobs([job(77, title="Data Intern 1")]).updated == 1  # and it stays there
+
+
+def test_next_years_offer_with_the_same_title_is_new(tracker, clock):
+    tracker.upsert_jobs([job(1)])
+    tracker.set_status(1, "rejected")
+    clock.day += dt.timedelta(days=300)
+    assert tracker.upsert_jobs([job(500, title="Data Intern 1")]).inserted == 1
+    assert [r.status for r in tracker.jobs()] == ["rejected", "new"]
+
+
+def test_an_edited_posting_is_scored_again(tracker):
+    tracker.upsert_jobs([job(1), job(2)])
+    for i in (1, 2):
+        tracker.set_score(i, 50, "")
+    tracker.upsert_jobs([job(1), job(2, description="now in Madrid", department="Data")])
+    assert [r.id for r in tracker.jobs(unscored_only=True)] == [2]
+    assert tracker.get(2).score == 50  # the old one, to know whether it goes up
 
 
 def test_new_jobs_start_as_new_with_history(tracker):
@@ -185,7 +229,8 @@ def test_export_csv(tracker, tmp_path):
     tracker.set_status(1, "applied")
     out = tmp_path / "exports" / "apps.csv"
     assert tracker.export_csv(out) == 2
-    with out.open(encoding="utf-8") as fh:
+    assert out.read_bytes().startswith("\ufeffid,".encode())  # so that Excel reads the accents
+    with out.open(encoding="utf-8-sig") as fh:
         rows = list(csv.DictReader(fh))
     assert rows[0]["id"] == "1"
     assert rows[0]["status"] == "applied"
@@ -193,6 +238,15 @@ def test_export_csv(tracker, tmp_path):
     assert rows[0]["next_followup_at"] == "2026-10-14"
     assert rows[1]["title"] == "Análisis de datos, prácticas"
     assert tracker.export_csv(tmp_path / "applied.csv", status="applied") == 1
+
+
+def test_a_title_cannot_be_a_formula(tracker, tmp_path):
+    tracker.upsert_jobs([job(1, title='=HYPERLINK("https://bad.test","Intern")')])
+    tracker.add_note(1, "- called them")
+    tracker.export_csv(tmp_path / "apps.csv")
+    with (tmp_path / "apps.csv").open(encoding="utf-8-sig") as fh:
+        row = next(csv.DictReader(fh))
+    assert row["title"].startswith("'=HYPERLINK") and row["notes"].endswith("- called them")
 
 
 def test_persistence_across_connections(tmp_path, clock):
@@ -272,4 +326,5 @@ def test_migrates_v1_database(tmp_path):
         t.set_meta("k", "v")
         t.upsert_jobs([job(5)])
         assert [r.job.external_id for r in t.first_seen_after(None)] == ["5"]
-        assert t.conn.execute("PRAGMA user_version").fetchone()[0] == 2
+        assert t.conn.execute("PRAGMA user_version").fetchone()[0] == 3
+        assert old.gone_at is None and t.jobs(listed_only=True)

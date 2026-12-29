@@ -411,6 +411,19 @@ def test_a_second_search_only_reports_what_is_new(searching):
     assert len(tg.texts) == 1  # just the summary: no empty or error message follows
 
 
+def test_a_search_tells_the_offers_that_did_not_pass_and_now_do(searching):
+    bot, tg, db = searching
+    bot.search("manual")
+    with Tracker(db) as tracker, tracker.conn:  # as if older rules had scored one of them low
+        best = tracker.jobs(status="new", listed_only=True)[0]
+        tracker.conn.execute("UPDATE jobs SET score=40, scored_at=NULL WHERE id=?", (best.id,))
+    tg.messages.clear()
+    bot.search("manual")
+    assert "1 pasan tus filtros" in tg.texts[0]
+    assert "1 de ellas ya vistas, que antes no pasaban" in tg.texts[0]
+    assert job_titles(tg) == [best.job.title]
+
+
 def test_buscar_while_a_search_runs_is_refused(searching):
     bot, tg, _ = searching
     bot._searching.acquire()

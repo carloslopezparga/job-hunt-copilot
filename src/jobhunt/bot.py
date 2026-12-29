@@ -31,6 +31,7 @@ from jobhunt.pipeline import (
     DiscoverySummary,
     LocationFilter,
     discover_tracked,
+    news,
     prepare_record,
     score_tracked,
 )
@@ -109,6 +110,7 @@ class SearchReport:
     summary: DiscoverySummary
     rescored: int
     fresh: list[JobRecord] = field(default_factory=list)  # new matches, best first
+    seen_before: int = 0  # how many of them did not pass the last time
     total_matches: int = 0
 
 
@@ -159,7 +161,7 @@ class Bot:
         """Offers at or above the shortlist threshold that pass the run filters, best first."""
         threshold = profile.scoring.min_score_to_prepare
         flt = LocationFilter.from_profile(profile)
-        records = tracker.jobs(status=statuses, min_score=threshold)
+        records = tracker.jobs(status=statuses, min_score=threshold, listed_only=True)
         return [r for r in records if flt.accepts(r.job, profile)]
 
     # ------------------------------------------------------------- update dispatch
@@ -395,11 +397,11 @@ class Bot:
             summary = discover_tracked(tracker, companies, self.make_fetcher())
             cutoff = tracker.timestamp()
             scoring = score_tracked(tracker, profile, self.today())
-            matches = {r.id for r in self._matches(tracker, profile, ["new"])}
-            fresh = [r for r in tracker.first_seen_after(previous) if r.id in matches]
+            matches = self._matches(tracker, profile, ["new"])
+            fresh, seen_before = news(tracker, profile, previous, scoring)
             tracker.set_meta(DIGEST_KEY, cutoff)
             tracker.set_meta(SEARCH_KEY, self.now().isoformat(timespec="seconds"))
-        return SearchReport(summary, scoring.scored, fresh, len(matches))
+        return SearchReport(summary, scoring.scored, fresh, seen_before, len(matches))
 
     def search(self, trigger: str) -> None:
         """Run a search and report to the chat. Safe to call from a background thread."""
@@ -413,11 +415,16 @@ class Bot:
             report = self.run_search(profile)
             s = report.summary
             head = "Búsqueda diaria" if trigger == "daily" else "Búsqueda"
+            before = (
+                f", {report.seen_before} de ellas ya vistas, que antes no pasaban"
+                if report.seen_before
+                else ""
+            )
             self._say(
                 f"{head} terminada: {len(s.boards_ok)} tableros OK"
                 f"{f', {len(s.errors)} con error' if s.errors else ''}; "
                 f"{s.inserted} ofertas nuevas, {len(report.fresh)} pasan tus filtros "
-                f"(score >= {profile.scoring.min_score_to_prepare:g}). "
+                f"(score >= {profile.scoring.min_score_to_prepare:g}){before}. "
                 f"En total hay {report.total_matches} candidatas: /madrid /espana."
             )
             self._send_offers(report.fresh, profile, "")

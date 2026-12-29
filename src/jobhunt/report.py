@@ -158,12 +158,14 @@ def collect(
     everything: bool = False,
     limit: int = DEFAULT_LIMIT,
 ) -> list[Offer]:
-    """The postings to show, best first. Rejected and discarded ones only with ``everything``."""
+    """The postings to show, best first. Only with ``everything``, the rejected and discarded ones,
+    and the ones that were taken down before you did anything with them."""
     weights = effective_weights(profile)
     found = [
         (record, score_job(record.job, profile, today))
         for record in tracker.jobs()
-        if everything or record.status not in CLOSED
+        if everything
+        or (record.status not in CLOSED and not (record.gone_at and record.status == "new"))
     ]
     found = [pair for pair in found if pair[1].score >= min_score]
     found.sort(key=lambda pair: (-pair[1].score, pair[0].id))

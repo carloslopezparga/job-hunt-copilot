@@ -147,7 +147,8 @@ says why (`max 40: …`):
 
 Titles containing an excluded keyword (`senior`, `staff`, `lead`…) or a past season
 ("Summer 2026") are capped at 15. Weights live in `profile.yaml → scoring.weights`.
-Duplicates (same company + normalized title + city, e.g. a re-posted job) are dropped.
+Duplicates (same company + normalized title + city) are dropped. If one is taken down and posted
+again, the tracker keeps its place and its state, with the new link.
 
 > If your `profile.yaml` was created from an older template it still has `location: 5` in
 > `scoring.weights`; raise it to `20` (or delete the `weights` block to use the defaults).
@@ -217,6 +218,11 @@ jobhunt run --prepare \
 offers that need a visa you lack; tiers preferred/acceptable/other). Jobs that were already in
 the tracker before your first `run` are never reported. The shortlist markdown has company,
 title, location, score, reason, link and a description excerpt.
+
+An offer you had already seen comes back once if it did not pass and now it does: because the
+company edited the posting, or because your profile or the scoring rules changed. The ones that
+a board takes down stop being offered; if you had done something with them they stay, with the
+day they were missed. A board that comes back empty, or that does not answer, changes nothing.
 
 Add `--report output/report.html` to get the [page to go through them](#6-go-through-them-jobhunt-report) too.
 

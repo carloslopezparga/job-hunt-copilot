@@ -6,8 +6,15 @@ import json
 
 import yaml
 
-from jobhunt.models import Job
-from jobhunt.pipeline import FINGERPRINT_KEY, LocationFilter, apply_filter, score_tracked
+from jobhunt.models import Company, Job
+from jobhunt.pipeline import (
+    FINGERPRINT_KEY,
+    LocationFilter,
+    apply_filter,
+    discover_tracked,
+    news,
+    score_tracked,
+)
 from jobhunt.profile import parse_profile
 from jobhunt.sources import FixtureFetcher, discover, load_companies
 from jobhunt.tracker import Tracker
@@ -141,3 +148,71 @@ def test_empty_database_without_fingerprint_is_not_a_migration(tmp_path, profile
     with Tracker(tmp_path / "t.db") as tracker:
         tracker.upsert_jobs(load_fixture_jobs(fixtures_dir)[:2])
         assert score_tracked(tracker, profile, TODAY).reason == "new jobs"
+
+
+class Boards:
+    """A board that says what it is told, day after day."""
+
+    def __init__(self) -> None:
+        self.postings: list[dict] = []
+
+    def get_json(self, url, *, key):
+        return self.postings
+
+    def put(self, n, title="Data Science Intern", description="Python, SQL and statistics.", **kw):
+        self.postings = [p for p in self.postings if p["id"] != str(n)]
+        self.postings.append(
+            {
+                "id": str(n),
+                "text": f"{title} {n}",
+                "descriptionPlain": description,
+                "categories": {"location": "Madrid, Spain", "commitment": "Internship"},
+                "hostedUrl": f"https://example.test/{n}",
+                "workplaceType": "onsite",
+                **kw,
+            }
+        )
+
+
+def test_what_the_daily_run_tells(tmp_path, profile, root):
+    """Day by day: a new offer, one that was edited, one that goes up with the profile, one that
+    is taken down and a board that comes back empty."""
+    today = dt.date(2026, 10, 7)
+    board, companies = Boards(), [Company("Co", "lever", "co", "fintech")]
+    clock = iter(dt.datetime(2026, 10, 7, tzinfo=dt.UTC) + dt.timedelta(hours=h) for h in range(99))
+    with Tracker(tmp_path / "t.db", clock=lambda: today, now=lambda: next(clock)) as tracker:
+        cutoff = None
+
+        def day(who=profile):
+            nonlocal cutoff, today
+            summary = discover_tracked(tracker, companies, board)
+            since, cutoff = cutoff, tracker.timestamp()
+            told, seen_before = news(tracker, who, since, score_tracked(tracker, who, today))
+            today += dt.timedelta(days=1)
+            return [r.job.external_id for r in told], seen_before, summary.gone
+
+        board.put(1)
+        board.put(2, description="Fluent German required.")  # not good enough
+        assert day() == (["1"], 0, 0)
+        assert day() == ([], 0, 0)  # told once
+
+        board.put(2, description="Python and SQL. German is a plus.")  # edited
+        assert day() == (["2"], 1, 0)
+        assert day() == ([], 0, 0)
+
+        board.put(3, title="Data Science Intern", description="Fluent Italian required.")
+        assert day() == ([], 0, 0)
+        learnt = edited_profile(
+            root, lambda d: d["languages"].append({"language": "Italian", "level": "C1"})
+        )
+        assert day(learnt) == (["3"], 1, 0)  # the same offer, for someone who speaks it now
+
+        board.postings = [p for p in board.postings if p["id"] != "1"]
+        assert day(learnt) == ([], 0, 1)
+        assert "1" not in {r.job.external_id for r in tracker.jobs(listed_only=True)}
+
+        kept, board.postings = board.postings, []
+        assert day(learnt) == ([], 0, 0)  # an empty board proves nothing
+        board.postings = kept
+        assert day(learnt) == ([], 0, 0)
+        assert len(tracker.jobs(listed_only=True)) == 2

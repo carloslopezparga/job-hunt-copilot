@@ -9,6 +9,7 @@ tested offline with JSON fixtures.
 from __future__ import annotations
 
 import datetime as dt
+import http.client
 import json
 import time
 import urllib.error
@@ -61,8 +62,8 @@ class HttpFetcher:
                 last_error = exc
                 if exc.code < 500 and exc.code != 429:
                     break
-            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
-                last_error = exc
+            except (OSError, http.client.HTTPException, ValueError) as exc:
+                last_error = exc  # no network, cut halfway, hung up without answering, not JSON
             time.sleep(2**attempt)
         raise SourceError(f"failed to fetch {url}: {last_error}")
 
@@ -98,7 +99,7 @@ class JobSource(ABC):
         payload = self.fetcher.get_json(self.board_url(company), key=f"{self.name}_{company.slug}")
         try:
             return self.parse(payload, company)
-        except (KeyError, TypeError, AttributeError) as exc:
+        except (KeyError, TypeError, ValueError, AttributeError) as exc:
             raise SourceError(
                 f"unexpected {self.name} payload for {company.slug}: {exc!r}"
             ) from exc
