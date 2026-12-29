@@ -23,6 +23,8 @@ import os
 import shutil
 import sys
 import webbrowser
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Annotated
@@ -30,6 +32,7 @@ from typing import Annotated
 import typer
 from rich.console import Console
 from rich.table import Table
+from rich.text import Text
 
 from jobhunt.bot import Bot, BotConfig, parse_daily_time
 from jobhunt.generator import IncompleteProfileError, PreparedApplication
@@ -38,6 +41,7 @@ from jobhunt.models import Job
 from jobhunt.notify import NotifyError, TelegramApi, TelegramNotifier, UrllibPoster, notify_offers
 from jobhunt.pipeline import (
     LocationFilter,
+    ScoringRun,
     apply_filter,
     discover_tracked,
     news,
@@ -48,8 +52,8 @@ from jobhunt.profile import SECTORS, Profile, ProfileError, load_profile
 from jobhunt.report import DEFAULT_LIMIT, write_report
 from jobhunt.scoring import assess_location
 from jobhunt.shortlist import render_markdown, write_markdown
-from jobhunt.sources import FixtureFetcher, HttpFetcher, load_companies
-from jobhunt.sources.check import check_board, qualifies
+from jobhunt.sources import FixtureFetcher, HttpFetcher, load_companies, read_boards
+from jobhunt.sources.check import check_answer, look_elsewhere, qualifies, yaml_line
 from jobhunt.sources.check import promote as promote_companies
 from jobhunt.tracker import STATUSES, JobRecord, Tracker, TrackerError, normalize_status
 
@@ -225,7 +229,8 @@ def _discover_into(
 
     fetcher = FixtureFetcher(fixtures) if fixtures else HttpFetcher()
     console.print(f"Fetching {len(companies)} boards{' (offline)' if fixtures else ''}…")
-    summary = discover_tracked(tracker, companies, fetcher)
+    with _counting("boards", len(companies)) as tell:
+        summary = discover_tracked(tracker, companies, fetcher, lambda c: tell(c.name))
 
     if verbose:
         for name, count in sorted(summary.boards_ok.items()):
@@ -237,6 +242,37 @@ def _discover_into(
         f"{summary.duplicates} duplicates skipped, {summary.gone} no longer listed "
         f"({len(summary.boards_ok)} boards OK, {len(summary.errors)} failed)."
     )
+    if any("not found (404)" in error for error in summary.errors.values()):
+        console.print("Companies change provider: [bold]jobhunt check-boards[/bold] looks for "
+                      "the boards that are gone.")  # fmt: skip
+
+
+@contextmanager
+def _counting(what: str, total: int = 0) -> Iterator[Callable[[str], None]]:
+    """How far something long has got, on a line that goes when it ends. In a log, nothing."""
+    done = 0
+    with console.status(f"{what}…") as status:
+
+        def tell(name: str = "") -> None:
+            nonlocal done
+            done += 1  # from several threads: a board more or less on the screen for an instant
+            status.update(f"{done:,} of {total:,} {what}{f' · {name}' if name else ''}")
+
+        yield tell
+
+
+def _score(tracker: Tracker, profile: Profile, force: bool = False) -> ScoringRun:
+    """Score what is new, or everything if the profile or the rules have changed, and say so."""
+    with console.status("Scoring…") as status:
+
+        def tell(done: int, total: int) -> None:
+            if done % 100 == 0:
+                status.update(f"{done:,} of {total:,} postings scored")
+
+        run = score_tracked(tracker, profile, _today(), force, tell)
+    if run.reason in ("profile changed", "migrated database"):
+        console.print("profile.yaml (or the scoring rules) changed: re-scored every job.")
+    return run
 
 
 @app.command(name="check-boards")
@@ -264,7 +300,9 @@ def check_boards(
         raise typer.Exit(1) from exc
     fetcher = FixtureFetcher(fixtures) if fixtures else HttpFetcher()
     console.print(f"Checking {len(companies)} boards from {path}…")
-    checks = [check_board(c, fetcher) for c in companies]
+    with _counting("boards", len(companies)) as tell:
+        answers = read_boards(companies, fetcher, lambda c: tell(c.name))
+    checks = [check_answer(c, answer) for c, answer in zip(companies, answers, strict=True)]
 
     table = Table()
     for column in ("company", "board", "status", "result"):
@@ -284,6 +322,19 @@ def check_boards(
         f"{len(checks) - len(passed)} fail: "
         + ", ".join(f"{sum(c.status == s for c in checks)} {s}" for s in style)
     )
+    lost = [chk.company for chk in checks if chk.status in ("not_found", "empty")]
+    with _counting("lost boards looked for", len(lost)) as tell:
+        found = []
+        for company in lost:
+            tell(company.name)
+            found += [chk for chk in [look_elsewhere(company, fetcher)] if chk]
+    if found:
+        console.print(
+            f"\n{len(found)} of the {len(lost)} that are gone or empty have a namesake at another "
+            f"provider. If it is the same company, this is its new line in {path}:"
+        )
+        for chk in found:
+            console.print(yaml_line(chk), markup=False, highlight=False, soft_wrap=True)
     if promote:
         added = promote_companies(passed, promote, _today())
         console.print(
@@ -371,19 +422,17 @@ def score(
     profile = _profile(ctx)
     flt = LocationFilter(text=location, no_visa=no_visa, remote_only=remote_only)
     with _tracker(ctx) as tracker:
-        run = score_tracked(tracker, profile, _today(), force=rescore)
+        run = _score(tracker, profile, force=rescore)
         records = [
             r
             for r in tracker.jobs(status=["new", "prepared"], listed_only=True)
             if r.score is not None and r.score >= min_score
         ]
     records = apply_filter(records, profile, flt)
-    if run.reason in ("profile changed", "migrated database"):
-        console.print("profile.yaml (or the scoring rules) changed: re-scored every job.")
     console.print(f"Scored {run.scored} job(s). Showing {min(limit, len(records))} of "
                   f"{len(records)} matching job(s).")  # fmt: skip
-    _print_jobs(records[:limit], explain=True)
     threshold = profile.scoring.min_score_to_prepare
+    _print_offers(records[:limit], threshold)
     good = [r.id for r in records if r.score is not None and r.score >= threshold and
             r.status == "new"]  # fmt: skip
     if good:
@@ -552,15 +601,10 @@ def run_cmd(
         previous = tracker.get_meta(LAST_RUN_KEY)
         _discover_into(ctx, tracker, None, fixtures, verbose=False)
         cutoff = tracker.timestamp()
-        scoring = score_tracked(tracker, profile, _today())
-        if scoring.reason in ("profile changed", "migrated database"):
-            console.print("profile.yaml (or the scoring rules) changed: re-scored every job.")
+        scoring = _score(tracker, profile)
         shortlist, seen_before = news(tracker, profile, previous, scoring)
         if previous is None:
-            console.print(
-                "First run: jobs found from now on count as new; jobs tracked by older "
-                "versions (before run markers existed) are never reported."
-            )
+            console.print("First run. From the next one on, what is published in between is new.")
         console.print(
             f"[bold]{len(shortlist)} new offer(s)[/bold] with score >= {threshold:g} "
             f"(of {len(tracker.first_seen_after(previous))} new postings)."
@@ -571,7 +615,7 @@ def run_cmd(
                 else ""
             )
         )
-        _print_jobs(shortlist, explain=True)
+        _print_offers(shortlist, threshold)
 
         prepared: dict[int, PreparedApplication] = {}
         if prepare_ and shortlist:
@@ -717,6 +761,7 @@ def status(
     filter_status: Annotated[
         str | None, typer.Option("--filter", help="List only jobs in this state.")
     ] = None,
+    limit: Annotated[int, typer.Option(help="Rows to show.")] = 40,
 ) -> None:
     """Pipeline overview, one job's detail, or record a state change you made."""
     with _tracker(ctx) as tracker:
@@ -726,10 +771,17 @@ def status(
                 console.print(" · ".join(f"{s}: [bold]{n}[/bold]" for s, n in counts.items()))
                 statuses = (
                     [normalize_status(filter_status)]
-                    if filter_status
-                    else [s for s in STATUSES if s not in ("rejected", "discarded")]
+                    if filter_status  # the new ones are thousands, and `score` has the best
+                    else [s for s in STATUSES if s not in ("new", "rejected", "discarded")]
                 )
-                _print_jobs(tracker.jobs(status=statuses), explain=False)
+                records = tracker.jobs(status=statuses)
+                if not records and not filter_status:
+                    console.print("Nothing prepared or sent yet. The best of the new ones: "
+                                  "[bold]jobhunt score[/bold]")  # fmt: skip
+                    return
+                _print_jobs(records[:limit])
+                if len(records) > limit:
+                    console.print(f"{limit} of {len(records):,}: --limit shows more.")
                 return
             if new_status is None:
                 _print_detail(tracker, job_id)
@@ -800,6 +852,7 @@ def report_cmd(
     profile = _profile(ctx)
     page = path or _settings(ctx).out / "report.html"
     with _tracker(ctx) as tracker:
+        _score(tracker, profile)
         page, count = write_report(
             tracker,
             profile,
@@ -838,31 +891,38 @@ def export(
 # ------------------------------------------------------------------------ helpers
 
 
-def _print_jobs(records, explain: bool) -> None:  # noqa: ANN001
+def _print_jobs(records: list[JobRecord]) -> None:
     if not records:
         console.print("No jobs to show.")
         return
     table = Table(show_lines=False)
     table.add_column("id", justify="right")
     table.add_column("score", justify="right")
-    table.add_column("status")
-    table.add_column("company")
-    table.add_column("title")
-    table.add_column("location")
-    if explain:
-        table.add_column("why", overflow="fold")
+    for column in ("status", "company", "title", "location"):
+        table.add_column(column)
     for r in records:
-        row = [
-            str(r.id),
-            "-" if r.score is None else str(r.score),
-            r.status,
-            r.job.company,
-            r.job.title,
-            r.job.location or r.job.workplace_type,
-        ]
-        if explain:
-            row.append(r.score_explanation or "")
-        table.add_row(*row)
+        where = r.job.location or r.job.workplace_type
+        score = "-" if r.score is None else str(r.score)
+        table.add_row(str(r.id), score, r.status, r.job.company, r.job.title, where)
+    console.print(table)
+
+
+def _print_offers(records: list[JobRecord], enough: float) -> None:
+    """The best postings, each with its reason below: a column for it would be a very thin one."""
+    if not records:
+        console.print("No jobs to show.")
+        return
+    table = Table(box=None, padding=(0, 2, 1, 0), header_style="dim")
+    table.add_column("score", justify="right")
+    table.add_column("posting", overflow="fold")
+    table.add_column("id", justify="right")
+    for r in records:
+        about = [r.job.company, r.job.location or r.job.workplace_type]
+        about += [r.status] if r.status != "new" else []
+        posting = Text.assemble((r.job.title, "bold"), f"\n{' · '.join(about)}\n",
+                                (r.score_explanation or "", "dim"))  # fmt: skip
+        style = "bold green" if (r.score or 0) >= enough else "bold"
+        table.add_row(Text(str(r.score), style), posting, str(r.id))
     console.print(table)
 
 

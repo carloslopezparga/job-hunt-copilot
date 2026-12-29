@@ -2,14 +2,16 @@
 "French Market") and compare them with the languages in the profile.
 
 A language is only a *requirement* when the text asks for it with a proficiency phrase and the
-sentence is not softened ("a plus", "nice to have", "valorable"...). A market asks for its
-language in the title ("Sales Intern, French Market"); in the description it is mostly where the
-company sells ("the leader in the German market").
+sentence is not softened ("a plus", "nice to have", "valorable"...). Of "French, Spanish or
+German" one is enough. A market asks for its language in the title ("Sales Intern, French
+Market"); in the description it is mostly where the company sells ("the leader in the German
+market"). And whoever writes a whole posting in German wants somebody who can read it.
 """
 
 from __future__ import annotations
 
 import re
+from collections import Counter
 
 from jobhunt.profile import Profile
 from jobhunt.textutils import fold
@@ -43,58 +45,148 @@ LANGUAGE_NAMES: dict[str, list[str]] = {
 _CANONICAL = {alias: name for name, aliases in LANGUAGE_NAMES.items() for alias in aliases}
 _LANG = "(" + "|".join(sorted(map(re.escape, _CANONICAL), key=len, reverse=True)) + ")"
 
+# "German", "German and English", "English as well as French or Dutch"
+_AND = r"(?:,|/|&|\band\b|\bor\b|\by\b|\bo\b|\bas well as\b)"
+_LIST = (
+    rf"((?:\bboth\s+|\beither\s+)?{_LANG}"
+    rf"(?:\s*{_AND}+(?:\s*(?:\band\b|\bor\b))?\s*(?:in\s+)?(?:either\s+)?{_LANG})*)"
+)
+# The language of somebody, and not what is German: "in German with customers", but not
+# "in the German public sector", "strong French market presence" or "German work permit required".
+_END = (
+    r"(?=\W*(?:$|[,;:()]|(?:and|with|to|so|at|for|is|are|on|as|when|while|if|that|because|"
+    r"skills?|languages?|communication|proficiency|fluency|level|fluently|both|written|spoken|"
+    r"verbal|orally|oral|c1|c2|native|required|mandatory|must|essential|needed|necessary)\b))"
+)
+
 _LEVEL = (
-    r"(?:fluent|fluency|native|mother tongue|bilingual|proficient|proficiency|"
+    r"(?:fluent|fluently|fluency|native|mother tongue|bilingual|proficient|proficiency|"
     r"speaking|speaker|speakers|spoken|c1|c2|fluido|fluida|nativo|nativa|avanzado|avanzada|"
     r"bilingue|language skills?|written and spoken|business level)"
 )
-_MARKET = re.compile(rf"(?<![\w]){_LANG}\W+(?:\w+\W+){{0,1}}(?:market|markets)(?![\w])")
+_BETWEEN = r"(?:(?:at|a|an|is|are|in|full|work|working|professional|business|and|language)\W+){0,4}"
+_MARKET = re.compile(rf"(?<![\w]){_LIST}\W+(?:\w+\W+){{0,1}}(?:market|markets)(?![\w])")
 _PATTERNS = [
-    # "Italian fluent", "Portuguese speaking", "French (native)"
-    re.compile(rf"(?<![\w]){_LANG}\W+(?:\w+\W+){{0,1}}{_LEVEL}(?![\w])"),
+    # "Italian fluent", "Portuguese speaking", "French (native)", "French: full professional
+    # proficiency", "German and English at work proficiency level"
+    re.compile(rf"(?<![\w]){_LIST}\W+(?:\w+\W+|{_BETWEEN})?{_LEVEL}(?![\w])"),
     # "Italian-speaking", "French speaker"
-    re.compile(rf"(?<![\w]){_LANG}[\s-]+(?:speaking|speaker|speakers|hablante)"),
+    re.compile(rf"(?<![\w]){_LIST}[\s-]+(?:speaking|speaker|speakers|hablante)"),
+    # "French is mandatory", "business-level Korean required", "German (spoken) must be flawless"
+    re.compile(
+        rf"(?<![\w]){_LIST}(?:\W+(?:language|skills?|level|fluency))?\s*(?:\([^)]*\))?\W+"
+        r"(?:(?:is|are|es|son)\W+)?(?:(?:also|both|absolutely|strictly|strongly)\W+)?"
+        r"(?:required|mandatory|a must|must|essential|compulsory|necessary|needed|"
+        r"imprescindible|obligatori[oa]|requerid[oa])(?![\w])"
+    ),
+    # "communication skills in English and French", "communicate confidently in both English and
+    # German", "manage stakeholder interactions in German"
+    re.compile(
+        r"(?<![\w])(?:skills?|communicat\w+|confidently|fluently|interactions?|workshops?|"
+        r"presentations?|conversations?|discussions?|negotiations?|negotiate|agreements)\W+"
+        rf"(?:\([^)]*\)\W+)?in\s+{_LIST}{_END}"
+    ),
+    # "flawless English and German", "you speak both French and English"
+    re.compile(
+        r"(?<![\w])(?:flawless|excellent|perfect|impeccable|outstanding|strong|advanced|"
+        rf"speak|speaks)\s+(?:fluent\s+)?{_LIST}{_END}"
+    ),
 ]
 # "fluent in Italian", "native Spanish", "bilingual French/German", "dominio del italiano":
 # right after the trigger, filler words may link the languages named ("fluent in German and
 # English"); any other word ends the list ("cloud native company ... French Quarter").
 _TRIGGER = re.compile(
     r"(?<![\w])(?:fluent|fluency|native|proficient|proficiency|bilingual|mother tongue|"
-    r"command|knowledge|fluidez|dominio|nivel \w+)(?![\w])(?=(.{0,60}))"  # lookahead: may overlap
-)
+    r"command|knowledge|fluidez|dominio|nivel \w+|c[12] level)(?![\w])(?=(.{0,80}))"
+)  # lookahead: may overlap
 _FILLER = {
     "in", "of", "en", "de", "del", "both", "level", "written", "spoken", "verbal", "and", "or",
-    "y", "e", "business", "professional", "working", "strong", "good", "excellent", "el", "la",
-    "al", "a", "the", "also",
+    "y", "e", "o", "business", "professional", "working", "strong", "good", "excellent", "el",
+    "la", "al", "a", "the", "also", "either", "as", "well",
 }  # fmt: skip
 _SOFTENERS = re.compile(
-    r"\b(plus|bonus|nice to have|nice-to-have|advantage|desirable|preferred|valued|"
-    r"an asset|ideally|ventaja|valorable|valorar|valorara|se valora|deseable|"
-    r"optional|opcional|not required|no es necesario)\b"
+    r"\b(plus|bonus|nice to have|nice-to-have|advantage(?:ous)?|desirable|preferred|valued|"
+    r"an asset|ideally|ventaja|valorable|valorar|valorara|se valora|deseable|beneficial|"
+    r"optional|opcional|not required|isn't required|no \w+ (?:is )?(?:required|needed|necessary)|"
+    r"no es necesario|no need|not need|don't need|lessons|classes|clases)\b"
 )
+_ANY_LANGUAGE = re.compile(rf"(?<![\w]){_LANG}")
+_ONE_OF = re.compile(r"\b(?:one (?:or more )?of|at least one|any of|another|other|additional)\b")
 _SENTENCES = re.compile(r"[.\n;•!?]+|\s-\s|\s\*\s")
 
 _ORDER = ["a1", "a2", "b1", "b2", "c1", "c2", "native"]
 MIN_LEVEL = "b2"  # below this a language does not cover a requirement
 
 
+def _groups(names: str) -> list[tuple[str, ...]]:
+    """'english as well as french or dutch' -> [(English,), (French, Dutch)]: one of each."""
+    found: list[tuple[str, ...]] = []
+    for part in re.split(r"\band\b|&|\by\b|\bas well as\b", names):
+        langs = tuple(dict.fromkeys(_CANONICAL[m] for m in re.findall(_LANG, part)))
+        if len(langs) > 1 and re.search(r"\b(?:or|o|either)\b", part):
+            found.append(langs)
+        else:
+            found += [(lang,) for lang in langs]
+    return found
+
+
+def language_groups(text: str, *, title: bool = False) -> list[tuple[str, ...]]:
+    """What the text requires, in order of appearance: one language of each group."""
+    patterns = [*_PATTERNS, _MARKET] if title else _PATTERNS
+    found: dict[tuple[str, ...], None] = {}
+    # "with professional polish": in lower case it is not the one of Poland
+    for sentence in _SENTENCES.split(fold(re.sub(r"\bpolish\b", " ", text or ""))):
+        if not _ANY_LANGUAGE.search(sentence) or _SOFTENERS.search(sentence):
+            continue
+        groups = [g for pattern in patterns for m in pattern.finditer(sentence)
+                  for g in _groups(m.group(1))]  # fmt: skip
+        for m in _TRIGGER.finditer(sentence):
+            named = []
+            for word in re.findall(r"[a-z]+|[,/&]", m.group(1)):
+                if word not in _CANONICAL and word not in _FILLER and word not in ",/&":
+                    break
+                named.append(word)
+            groups += _groups(" ".join(named))
+        choice = _ONE_OF.search(sentence)
+        if choice and len({lang for g in groups for lang in g}) > 1:
+            groups = [tuple(dict.fromkeys(lang for g in groups for lang in g))]
+        # "English or German" and "German" in one sentence: the same request, told twice
+        for g in groups:
+            if not any(set(g) < set(other) for other in groups):
+                found.setdefault(g, None)
+    return list(found)
+
+
 def required_languages(text: str, *, title: bool = False) -> list[str]:
     """Canonical names of the languages the text requires (in order of appearance)."""
-    patterns = [*_PATTERNS, _MARKET] if title else _PATTERNS
-    found: dict[str, None] = {}
-    for sentence in _SENTENCES.split(fold(text)):
-        if not sentence.strip() or _SOFTENERS.search(sentence):
-            continue
-        for pattern in patterns:
-            for m in pattern.finditer(sentence):
-                found.setdefault(_CANONICAL[m.group(1)], None)
-        for m in _TRIGGER.finditer(sentence):
-            for word in re.findall(r"[a-z]+", m.group(1)):
-                if word in _CANONICAL:
-                    found.setdefault(_CANONICAL[word], None)
-                elif word not in _FILLER:
-                    break
-    return list(found)
+    return list(dict.fromkeys(lang for g in language_groups(text, title=title) for lang in g))
+
+
+# The most common words of each language that are not words of the others.
+_COMMON_WORDS = {
+    "English": "the and to for with you our your are this",
+    "Spanish": "de la el los las y en para con una que del",
+    "French": "de la le les et des en pour vous une dans nous",
+    "German": "und der die das mit fur du wir ein eine den von zu im",
+    "Italian": "di e il la per con che un una del della nel",
+    "Portuguese": "de e o a para com que uma do da em os",
+    "Dutch": "de het en van een je voor met wij op zijn bij",
+}
+_COMMON = {name: words.split() for name, words in _COMMON_WORDS.items()}
+_ENOUGH_WORDS = 60
+_ENGLISH_PART = 0.05  # with this share of English words, part of the posting is in English
+_CLEAR = 0.12  # and with this one of another language, that is the one
+
+
+def written_in(text: str) -> str:
+    """The language of a posting; English if there is a doubt, or a version in English."""
+    words = Counter(re.findall(r"[a-z]+", fold(text or "")))
+    total = words.total()
+    if total < _ENOUGH_WORDS:
+        return "English"
+    share = {name: sum(words[w] for w in common) / total for name, common in _COMMON.items()}
+    best = max(share, key=lambda name: share[name])
+    return best if share["English"] < _ENGLISH_PART and share[best] > _CLEAR else "English"
 
 
 _WORD_LEVELS = {
@@ -128,9 +220,11 @@ def spoken_languages(profile: Profile) -> set[str]:
 
 
 def missing_languages(title: str, description: str, profile: Profile) -> list[str]:
-    """Languages the posting requires that the profile does not cover."""
+    """Languages the posting requires that the profile does not cover; of "French or German",
+    neither."""
     have = spoken_languages(profile)
-    asked = dict.fromkeys(
-        [*required_languages(title, title=True), *required_languages(description)]
-    )
-    return [lang for lang in asked if lang not in have]
+    asked = dict.fromkeys([*language_groups(title, title=True), *language_groups(description)])
+    alone = {g[0] for g in asked if len(g) == 1}  # with German, "French or German" is told
+    return [
+        " or ".join(g) for g in asked if not have & set(g) and (len(g) == 1 or not alone & set(g))
+    ]

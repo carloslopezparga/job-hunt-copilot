@@ -11,6 +11,7 @@ from __future__ import annotations
 import calendar
 import datetime as dt
 import re
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 from jobhunt.models import Job
@@ -59,6 +60,9 @@ _SEASON_RE = "|".join(_SEASONS)
 
 @dataclass(frozen=True)
 class Period:
+    """When a job can be started: any day of "summer 2027", and June if it is "from 7 June to 27
+    August 2027"."""
+
     start: dt.date
     end: dt.date
     label: str
@@ -90,6 +94,15 @@ def _whole_year(year: int, label: str) -> Period:
     return Period(dt.date(year, 1, 1), dt.date(year, 12, 31), label)
 
 
+def _stretch(first: str, begins: int, last: str, year: int, exact: bool) -> Period:
+    """From one month to another. With the day in which it starts, that is when it is: a job from
+    15 March to September cannot be started in June."""
+    start = dt.date(begins, _month(first), 1)
+    end = _month_end(begins, _month(first)) if exact else _month_end(year, _month(last))
+    label = f"{first}–{last} {year}" if begins == year else f"{first} {begins}–{last} {year}"
+    return Period(start, end, label)
+
+
 _DAY = r"\d{1,2}(?:st|nd|rd|th|er)?"
 _OF = r"(?:de\s+|del\s+|of\s+)?"
 _YEAR = r"(?:(20\d\d)|['’](\d\d))"
@@ -104,10 +117,14 @@ _SEASON_YEAR = re.compile(
     rf"\b({_SEASON_RE})(?:\s*{_OF}|{_NAME}){_YEAR}(?:\s*[/–-]\s*(?:20)?(\d\d))?\b"
 )
 _YEAR_SEASON = re.compile(rf"\b(20\d\d){_GAP}({_SEASON_RE})\b")
-_MONTHS_YEAR = re.compile(  # "June to August 2027", "de junio a julio de 2027", "May or June 2027"
-    rf"\b(?:(between|entre)\s+)?({_MONTH_RE})\.?\s*(?:{_DAY}\s*)?(?:({_TO})|{_OR})\s*(?:{_DAY}\s+)?"
-    rf"({_MONTH_RE})\.?\s*{_OF}(20\d\d)\b"
+# "7 June", "June 7th" or "June"
+_DATE = rf"(?:({_DAY})\s+{_OF})?({_MONTH_RE})\.?\s*(?:({_DAY}),?\s*)?"
+# "June to August 2027", "15 March - 15 September 2027", "May or June 2027"
+_MONTHS_YEAR = re.compile(
+    rf"\b(?:(between|entre)\s+)?{_DATE}(?:({_TO})|{_OR})\s*{_DATE}{_OF}(20\d\d)\b"
 )
+# "June 7th, 2027 - August 13th, 2027", "de noviembre de 2026 a mayo de 2027"
+_YEAR_TO_YEAR = re.compile(rf"\b{_DATE}{_OF}(20\d\d)\s*{_TO}\s*{_DATE}{_OF}(20\d\d)\b")
 _MONTH_YEAR = re.compile(  # "June 2027", "June 1st, 2027", "1 de junio de 2027"
     rf"\b({_MONTH_RE})\.?\s*(?:{_DAY},?\s+)?{_OF}{_YEAR}\b"
 )
@@ -145,6 +162,11 @@ _ABOUT = re.compile(
     rf"titulacion|fundad\w*)|(?P<job>{_START}|intern\w*|placement|program\w*|positions?|roles?|"
     r"contract\w*|duration|duracion|practicas|beca\w*))\b"
 )
+# "Starts in January, six months (until June 2027)": when it ends does not say when it starts.
+_UNTIL = re.compile(
+    r"\b(?:until|till|through|hasta|bis|jusqu'(?:au|a|en)|ends?|ending|end date|finaliza|fin)\W+"
+    rf"(?:(?:in|on|at|en|el|the|end|of|late|early|mid|finales|de)\W+)*(?:{_DAY}\W+)?{_OF}$"
+)
 _ABOUT_IN_TITLE = re.compile(r"\b(?P<other>class of|graduating|graduation)\b")
 _SENTENCE_END = re.compile(r"[.\n;•!?](?:\s|$)|\n")
 
@@ -160,8 +182,23 @@ def _about(text: str, start: int, end: int, words: re.Pattern[str]) -> str:
     return (after.lastgroup or "") if after else ""
 
 
+_YEAR_SIGN = re.compile(r"20\d\d|['’]\d\d")
+
+
+def _around_years(text: str) -> list[tuple[int, int]]:
+    """The stretches of a text that can hold a date: a posting is long, and its years are few."""
+    spans: list[tuple[int, int]] = []
+    for m in _YEAR_SIGN.finditer(text):
+        start, end = max(0, m.start() - 120), min(len(text), m.end() + 60)
+        if spans and start <= spans[-1][1]:
+            spans[-1] = (spans[-1][0], end)
+        else:
+            spans.append((start, end))
+    return spans
+
+
 def extract_periods(text: str, today: dt.date, *, title: bool = False) -> list[Period]:
-    """The periods in which the job happens, in the order in which the text gives them.
+    """The periods in which the job can be started, in the order in which the text gives them.
 
     Dates about something else are left out, and a past one counts only if it is plainly the one
     of the job. In a ``title`` every date is the one of the job, and a year alone is enough.
@@ -169,6 +206,10 @@ def extract_periods(text: str, today: dt.date, *, title: bool = False) -> list[P
     t = fold(text)
     found: list[tuple[int, Period]] = []
     used: list[tuple[int, int]] = []
+    near = _around_years(t)
+
+    def each(pattern: re.Pattern[str]) -> Iterator[re.Match[str]]:
+        return (m for start, end in near for m in pattern.finditer(t, start, end))
 
     def add(m: re.Match[str], *periods: Period, sure: bool = True) -> None:
         if any(m.start() < b and a < m.end() for a, b in used):
@@ -177,48 +218,52 @@ def extract_periods(text: str, today: dt.date, *, title: bool = False) -> list[P
         about = _about(t, *m.span(), _ABOUT_IN_TITLE if title else _ABOUT)
         if about == "other" or not (sure or title or about == "job"):
             return
+        if _UNTIL.search(t, max(0, m.start() - 40), m.start()):
+            return
         found.extend((m.start(), p) for p in periods if p.end >= today or title or about == "job")
 
-    for m in _SEASON_YEAR.finditer(t):
+    for m in each(_SEASON_YEAR):
         name, year = m.group(1), _full_year(m.group(2) or m.group(3))
         if _SEASONS[name][0] == 1 and m.group(4) == f"{(year + 1) % 100:02}":  # "Winter 2026/27"
             start, end = dt.date(year, 11, 1), _month_end(year + 1, _SEASONS[name][1])
             add(m, Period(start, end, f"{name} {year}/{m.group(4)}"))
         else:
             add(m, _season(name, year))
-    for m in _YEAR_SEASON.finditer(t):
+    for m in each(_YEAR_SEASON):
         add(m, _season(m.group(2), int(m.group(1))))
-    for m in _MONTHS_YEAR.finditer(t):
-        between, first, to, last, year = *m.groups()[:4], int(m.group(5))
-        begins = year if _month(first) <= _month(last) else year - 1  # "November to March 2027"
+    for m in each(_YEAR_TO_YEAR):
+        day, first, day_after, begins, _, last, _, year = m.groups()
+        add(m, _stretch(first, int(begins), last, int(year), bool(day or day_after)))
+    for m in each(_MONTHS_YEAR):
+        between, day, first, day_after, to, _, last, _, year = m.groups()
+        begins = int(year) - (_month(first) > _month(last))  # "November to March 2027"
         if between or to:
-            start, end = dt.date(begins, _month(first), 1), _month_end(year, _month(last))
-            add(m, Period(start, end, f"{first}–{last} {year}"))
+            add(m, _stretch(first, begins, last, int(year), bool(day or day_after)))
         else:
-            add(m, _whole_month(first, begins), _whole_month(last, year))
-    for m in _MONTH_YEAR.finditer(t):
+            add(m, _whole_month(first, begins), _whole_month(last, int(year)))
+    for m in each(_MONTH_YEAR):
         add(m, _whole_month(m.group(1), _full_year(m.group(2) or m.group(3))))
-    for m in _MONTH_NUMBER.finditer(t):
+    for m in each(_MONTH_NUMBER):
         name = calendar.month_name[int(m.group(1) or m.group(4))].lower()
         add(m, _whole_month(name, int(m.group(2) or m.group(3))))
-    for m in _QUARTER.finditer(t):  # not sure: it could be the one of some results
+    for m in each(_QUARTER):  # not sure: it could be the one of some results
         size, n = (3, int(m.group(1))) if m.group(1) else (6, int(m.group(2)))
         start, year = size * (n - 1) + 1, int(m.group(3))
         label = f"{m.group(0)[:2]} {year}"
         add(m, Period(dt.date(year, start, 1), _month_end(year, size * n), label), sure=False)
-    for m in _OFF_CYCLE.finditer(t):
+    for m in each(_OFF_CYCLE):
         year = int(m.group(1) or m.group(2))
         add(m, _whole_year(year, f"off-cycle {year}"))
     if _SOON.search(t) or (title and re.search(r"\basap\b", t)):
         found.append((len(t), Period(today, today + dt.timedelta(days=60), "ASAP")))
 
     if not found:  # a year alone: "Quant Intern 2027", "Internship Programme 2026/27"
-        for m in _COURSE.finditer(t):
+        for m in each(_COURSE):
             year = int(m.group(1))
             if int(m.group(2)) == (year + 1) % 100:
                 start, end = dt.date(year, 9, 1), dt.date(year + 1, 8, 31)
                 add(m, Period(start, end, f"{year}/{m.group(2)}"), sure=False)
-        for m in (_ANY_YEAR if title else _INTERN_YEAR).finditer(t):
+        for m in each(_ANY_YEAR if title else _INTERN_YEAR):
             year = int(next(g for g in m.groups() if g))
             add(m, _whole_year(year, str(year)))
     return [period for _, period in sorted(found, key=lambda pair: pair[0])]

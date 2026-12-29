@@ -19,6 +19,20 @@
 {% endfor %}
 </svg>
 {% endmacro %}
+{% macro column(bin, most) %}
+{% set ready = bin|selectattr("drafts")|list|length %}
+{% set good = bin|rejectattr("drafts")|selectattr("score", "ge", threshold)|list|length %}
+{% set parts = [("low", bin|length - ready - good), ("good", good), ("ready", ready)]|selectattr(1)|list %}
+{% set tall = namespace(all=0, y=0) %}
+{% for _, n in parts %}{% set tall.all = tall.all + [68 * n / most, 7]|max|round|int %}{% endfor %}
+<svg class="column" width="26" height="{{ tall.all }}" aria-hidden="true">
+{% for kind, n in parts %}
+{% set height = [68 * n / most, 7]|max|round|int %}
+<rect class="{{ kind }}" x="1" y="{{ tall.y + 1 }}" width="24" height="{{ height - 3 }}" rx="2"/>
+{% set tall.y = tall.y + height %}
+{% endfor %}
+</svg>
+{% endmacro %}
 {% macro command(text) %}
 <span class="command"><code>{{ text }}</code> <button type="button" class="copy" data-copy="{{ text }}">Copy</button></span>
 {% endmacro %}
@@ -34,10 +48,16 @@
 {% endif %}
   </header>
 {% if offers %}
+{% set most = bins|map("length")|max %}
   <div class="scores">
 {% for bin in bins %}
     <button type="button" class="bin" data-from="{{ loop.index0 * 10 }}" data-to="{{ 100 if loop.last else loop.index0 * 10 + 9 }}" aria-pressed="false" aria-label="Score {{ loop.index0 * 10 }} to {{ 100 if loop.last else loop.index0 * 10 + 9 }}: {{ bin|length }} posting{{ "" if bin|length == 1 else "s" }}"{{ " disabled" if not bin }}>
+{% if most <= 12 %}
       <span class="dots">{% for offer in bin %}<i class="{{ "ready" if offer.drafts else "good" if offer.score >= threshold else "low" }}"></i>{% endfor %}</span>
+{% elif bin %}
+      <span class="many">{{ bin|length }}</span>
+      {{ column(bin, most) }}
+{% endif %}
       <span class="tick">{{ loop.index0 * 10 }}</span>
     </button>
 {% endfor %}

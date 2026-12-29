@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 
-from jobhunt.languages import missing_languages, required_languages, spoken_languages
+from jobhunt.languages import missing_languages, required_languages, spoken_languages, written_in
 from jobhunt.textutils import find_roles
 
 
@@ -18,6 +18,18 @@ from jobhunt.textutils import find_roles
         ("Se requiere nivel alto de francés", ["French"]),
         ("Dominio del italiano.", ["Italian"]),
         ("Italian-speaking clients", ["Italian"]),
+        # sentences of real postings
+        ("French is mandatory at a fluent level", ["French"]),
+        ("A high level of English and Korean is required", ["English", "Korean"]),
+        ("Excellent written communication skills in English and German", ["English", "German"]),
+        ("You will manage stakeholder interactions in German", ["German"]),
+        ("Communicate confidently in both English and Italian", ["English", "Italian"]),
+        ("You speak both French and English very fluently", ["French", "English"]),
+        ("German and English at work proficiency level", ["German", "English"]),
+        ("French: full professional proficiency", ["French"]),
+        ("French (spoken and written) must be flawless", ["French"]),
+        ("Flawless English and Portuguese, with executive presence", ["English", "Portuguese"]),
+        ("Native or C2 level of Polish", ["Polish"]),
     ],
 )
 def test_requirements_are_detected(text, expected):
@@ -44,11 +56,49 @@ def test_a_market_asks_for_its_language_only_in_the_title(profile):
         "Se valora el francés",
         "We are a cloud native company based in the French Quarter of the story",
         "Our team speaks many languages",
+        "No French required",
+        "You don't need to speak German: we work in English",
+        "Free language lessons in English, Spanish and Catalan",
+        "Lead the German public sector business with a strong French market presence",
+        "Valid German work rights are required",
+        "You add the polish required in front of a customer",
         "",
     ],
 )
 def test_nice_to_haves_and_noise_are_not_requirements(text):
     assert required_languages(text) == []
+
+
+def test_of_several_languages_one_is_enough(profile):
+    """The profile has Spanish and English."""
+    for text in ("Fluent in French, Spanish, or German", "Fluency in one of: French, Spanish",
+                 "Spanish or French speaker"):  # fmt: skip
+        assert missing_languages("Intern", text, profile) == [], text
+    assert missing_languages(
+        "Intern", "Fluent in English and either French or Italian", profile
+    ) == ["French or Italian"]
+    assert missing_languages("Intern", "Fluent in French and Spanish", profile) == ["French"]
+
+
+GERMAN = (
+    "Wir suchen eine Person mit Leidenschaft für Daten. Du arbeitest mit dem Team an der Analyse "
+    "und unterstützt uns bei den Projekten für die Kunden. Das bringst du mit: ein Studium der "
+    "Mathematik oder der Informatik, Freude an der Arbeit mit Zahlen und den Willen, zu lernen. "
+    "Wir bieten dir ein junges Team, flexible Zeiten und ein Büro im Zentrum von München. "
+)
+ENGLISH = (
+    "We are looking for a person with a passion for data. You will work with the team and help us "
+    "with the projects for our customers. You bring a degree in mathematics and the will to learn, "
+    "and we offer you a young team, flexible hours and an office in the centre of the city. "
+)
+
+
+def test_the_language_of_the_posting():
+    assert written_in(GERMAN) == "German"
+    assert written_in(ENGLISH) == "English"
+    assert written_in(GERMAN + ENGLISH) == "English"  # there is a version in English
+    assert written_in("Praktikum in München") == "English"  # too short to say
+    assert written_in("") == "English"
 
 
 def test_profile_languages_need_b2_or_better(profile):

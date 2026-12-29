@@ -16,7 +16,7 @@ from jobhunt.sources.base import (
     normalize_workplace,
     unique,
 )
-from jobhunt.textutils import html_to_text
+from jobhunt.textutils import html_to_text, tidy
 
 
 class AshbySource(JobSource):
@@ -55,7 +55,7 @@ class AshbySource(JobSource):
                     department=" / ".join(
                         unique([str(item.get("department") or ""), str(item.get("team") or "")])
                     ),
-                    description=description.strip(),
+                    description=tidy(description),
                     posted_at=iso_date(item.get("publishedAt")),
                 )
             )

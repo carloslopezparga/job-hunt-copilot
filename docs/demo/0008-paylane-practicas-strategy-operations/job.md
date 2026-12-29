@@ -19,9 +19,7 @@ Buscamos un estudiante en prácticas para el equipo de Estrategia y Operaciones 
 
 Requisitos
 - Estudiante de ingeniería o ADE
-
 - Excel avanzado y nociones de SQL
-
 - Inglés C1
 
 Ofrecemos ayuda al estudio y horario flexible.

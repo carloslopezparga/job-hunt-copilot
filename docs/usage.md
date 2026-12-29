@@ -36,10 +36,13 @@ jobhunt discover -c Stripe \
 jobhunt check-boards
 ```
 
-`check-boards` also counts the postings in Spain and in the EU of each board.
+`check-boards` also counts the postings in Spain and in the EU of each board. Companies change
+provider and most of them keep the name, so it looks for the boards that are gone or empty at the
+other providers and gives you their new line.
 
-`companies.yaml` lists the employers that are read on every run (ATS, board slug, sector). It holds **102 boards**, every one verified against the live APIs
+`companies.yaml` lists the employers that are read on every run (ATS, board slug, sector). It holds **154 boards**, every one verified against the live APIs
 (startups and scale-ups based in Madrid/Barcelona, fintech, quant/trading, consulting, AI).
+On 29 December 2026 they had 17,870 postings, and the first run took a little under two minutes.
 `companies.candidates.yaml` is the staging area for new employers: put the public board URL
 in `notes`, verify the entry against the live API and append only the ones that work and have
 postings an EU citizen can take without a visa:
@@ -102,7 +105,7 @@ scores are recomputed once, automatically — no `--rescore` needed.
 | `location`<br>20 points | Location level, see below |
 | `skills`<br>15 points | Your skills/tags found in the posting (5 matches = full marks) |
 | `sector`<br>10 points | Company sector (from `companies.yaml`) is in your `preferences.sectors` |
-| `dates`<br>10 points | "Summer 2027", "2027 Summer", "June to August 2027", "off-cycle 2027", "Start ASAP" (EN/ES/FR/DE)… matched against your availability windows. The deadline, your graduation and the history of the company are other dates, and do not count |
+| `dates`<br>10 points | "Summer 2027", "2027 Summer", "June to August 2027", "off-cycle 2027", "Start ASAP" (EN/ES/FR/DE)… matched against your availability windows. The day it ends, the deadline, your graduation and the history of the company are other dates, and do not count |
 | `remote`<br>5 points | Remote jobs fit everything; on-site jobs only fit availability windows without `remote_only` |
 
 **Location levels.** `preferences.locations` has three lists (`preferred`, `acceptable`,
@@ -112,6 +115,13 @@ scores are recomputed once, automatically — no `--rescore` needed.
 `New York, NY | Barcelona, Spain` or `Madrid, London` are split, and **a job is ranked by the
 best place it offers**. The priority is strong — a perfect Amsterdam offer cannot beat a
 decent Madrid one:
+
+Not everything that a board writes there is a way in:
+
+- `Hybrid`, `In-Office` or `N/A` is not a place, so `Hybrid; Austin, TX` is Austin.
+- `Remote` next to other places is remote from there: `Remote; New York, NY` needs a visa.
+- If the title names the city, that is the one: `Intern - London`, published in four offices, is London.
+- A town that is not in the [list of places](../src/jobhunt/gazetteer.py) needs a visa if everything around it does.
 
 The first number is the location component; the second one multiplies the final score.
 
@@ -141,9 +151,10 @@ says why (`max 40: …`):
   postings with no sign of an internship at all are capped.
 - **Language.** If the posting *requires* a language your profile does not cover at B2 or
   better ("Italian Fluent", "Portuguese speaking", "fluent in German and English", "dominio
-  del italiano"…, or "French Market" in the title), it is capped. "… is a plus", "nice to have" and
-  "se valora" are not requirements. A profile language still marked `TODO` is not held against
-  the offer.
+  del italiano"…, or "French Market" in the title), it is capped. Of "French, Spanish or German"
+  one is enough. "… is a plus", "nice to have", "no French required" and "se valora" are not
+  requirements. A posting that is all written in a language you do not speak is capped too. A
+  profile language still marked `TODO` is not held against the offer.
 
 Titles containing an excluded keyword (`senior`, `staff`, `lead`…) or a past season
 ("Summer 2026") are capped at 15. Weights live in `profile.yaml → scoring.weights`.
@@ -251,7 +262,7 @@ It is a file on your disk. It loads nothing from the internet, and what you tick
 by your browser. It has your letters in it, so keep it to yourself: `output/` is git-ignored.
 
 Scores are worked out again for today, so an offer whose dates have gone by can show less than in
-`jobhunt status`. By default it takes the best 200 (`--limit`).
+`jobhunt status`. By default it takes the best 200 (`--limit`), and every one you have started.
 
 ## 7. Track your pipeline
 

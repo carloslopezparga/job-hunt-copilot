@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -17,6 +17,7 @@ from jobhunt.sources import Fetcher, discover
 from jobhunt.tracker import JobRecord, Tracker
 
 FINGERPRINT_KEY = "scoring_fingerprint"
+BATCH = 500  # scores that are written at a time
 
 
 @dataclass
@@ -30,11 +31,14 @@ class DiscoverySummary:
 
 
 def discover_tracked(
-    tracker: Tracker, companies: list[Company], fetcher: Fetcher
+    tracker: Tracker,
+    companies: list[Company],
+    fetcher: Fetcher,
+    on_board: Callable[[Company], None] = lambda company: None,
 ) -> DiscoverySummary:
     """Fetch the boards and store the postings in the tracker. One failing board never
     aborts the run."""
-    result = discover(companies, fetcher)
+    result = discover(companies, fetcher, on_board)
     jobs = deduplicate(result.jobs)
     stats = tracker.upsert_jobs(jobs)
     # An empty board is more often a hiccup than a company that hires nobody: it proves nothing.
@@ -93,7 +97,11 @@ class ScoringRun:
 
 
 def score_tracked(
-    tracker: Tracker, profile: Profile, today: dt.date, force: bool = False
+    tracker: Tracker,
+    profile: Profile,
+    today: dt.date,
+    force: bool = False,
+    on_job: Callable[[int, int], None] = lambda done, total: None,
 ) -> ScoringRun:
     """Score the jobs that are new or have been edited; re-score everything if forced or if the
     profile (or the scoring logic) changed since the last scoring."""
@@ -110,11 +118,15 @@ def score_tracked(
     else:
         reason, records = "new jobs", tracker.jobs(unscored_only=True)
     enough, risen = profile.scoring.min_score_to_prepare, []
-    for record in records:
-        result = score_job(record.job, profile, today)
-        tracker.set_score(record.id, result.score, result.explanation)
-        if record.score is not None and record.score < enough <= result.score:
-            risen.append(record.id)
+    for start in range(0, len(records), BATCH):
+        scores = []
+        for n, record in enumerate(records[start : start + BATCH], start):
+            on_job(n, len(records))
+            result = score_job(record.job, profile, today)
+            scores.append((record.id, result.score, result.explanation))
+            if record.score is not None and record.score < enough <= result.score:
+                risen.append(record.id)
+        tracker.set_scores(scores)
     tracker.set_meta(FINGERPRINT_KEY, fingerprint)
     return ScoringRun(scored=len(records), reason=reason, risen=risen)
 

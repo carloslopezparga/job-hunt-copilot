@@ -17,6 +17,8 @@ Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en 
 | `Tres Cantos` | **Posible.** Está en España, aunque no lo diga |
 | `Lisbon or Madrid` | **Madrid.** Una de dos sí es poder elegir |
 | `London, Madrid, Montreal, Bangalore, Singapore, Hong Kong, Warsaw` | **Posible,** pero no Madrid: siete sitios son ninguno en concreto |
+| `Hybrid; Austin, TX` | **Pide visado.** *Hybrid* es cómo se trabaja, no dónde |
+| `Remote; New York, NY; Seattle, WA` | **Pide visado.** En remoto, desde Estados Unidos |
 
 ## 2. Un idioma se exige, o no
 
@@ -25,6 +27,9 @@ Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en 
 | `Sales Intern, French Market (6 months)` | **Francés,** y nadie ha escrito *fluent* |
 | `We are the leader in the German market` | **Nada.** En el título un mercado es el trabajo; aquí es donde vende la empresa |
 | `Bilingual French/German` | **Francés, alemán** |
+| `Fluent in French, Spanish, or German` | **Francés o español o alemán.** Con uno basta, y esta persona habla español |
+| `French is mandatory at a fluent level` | **Francés** |
+| `You are fluent in English (no French required)` | **Nada** |
 | `Native speakers of French are preferred. German a bonus.` | **Nada** |
 | `Se valora el francés` | **Nada** |
 | `We are a cloud native company based in the French Quarter of the story` | **Nada,** aunque lleva *native* y *French* |
@@ -46,6 +51,7 @@ Buscando *software engineer*:
 | `Summer Analyst Program 2027` | **De junio a septiembre de 2027** |
 | `2026 Summer Internship` | **De junio a septiembre de 2026.** Ya ha pasado, así que se va fuera |
 | `It starts in January or July 2027` | **Enero de 2027 o julio de 2027** |
+| `Starting January 2027, six months (until June 2027)` | **Enero de 2027.** La otra es cuándo acaba |
 | `Applications close on 31 January 2027` | **No lo dice.** Ese es el plazo |
 | `You will graduate in June 2028` | **No lo dice.** Esos son los estudios |
 | `Founded in June 2015, we have offices in five cities` | **No lo dice** |
@@ -83,9 +89,29 @@ Y que iba lento: puntuar 13.000 ofertas llevaba unos veinte minutos, porque les 
 
 Al escribir esta página apareció una más. Hong Kong está en la lista de países y, junto a una lista de ciudades, se tomaba por el país de todas: una oferta con Madrid entre siete sitios se leía como una de Asia. Ya tiene su prueba.
 
+## 7. Lo que cambiaron doce mil ofertas reales
+
+Doce ofertas son pocas. El 29 de diciembre de 2026 las reglas leyeron todo lo que 95 empresas tenían ese día en sus tablones, **12.539 ofertas,** y cada respuesta que sonaba rara se comparó con su oferta.
+
+De las 25 que la persona de la demo habría leído primero, **6 pedían visado,** y la nota no lo sabía:
+
+| Lo que dice el tablón | Lo que se entendió | Dónde es |
+|---|---|---|
+| `In-Office` y `Austin, TX` | Un sitio que se llama In-Office | Austin |
+| `São Paulo, Brazil` y `Remote` | Remoto desde cualquier parte | Remoto desde Brasil |
+| `Intern - London`, y cuatro oficinas con Varsovia entre ellas | Varsovia, en la UE | Londres |
+
+En todo el montón había 889 como esas. Otras 541 pedían un idioma que esta persona no habla y había pasado inadvertido, casi siempre porque la propia oferta está escrita en él. Y tres prácticas que acaban en junio o en septiembre se tomaban por unas que empiezan entonces.
+
+También funciona al revés: 22 ofertas ya no dicen que hace falta un idioma que solo suma, o que es uno entre varios. En total se movieron 408 notas y 12.131 son las mismas que antes.
+
+Leerlas todas llevaba más de un minuto y medio, y ahora lleva 26 segundos: la mayoría de las palabras no están en una oferta, y eso se ve antes que dónde están. La versión rápida y la lenta dan las mismas 12.539 notas.
+
+Siete de los 102 tablones habían cerrado o estaban vacíos. Cuatro de esas empresas solo habían cambiado de proveedor, así que ahora [`check-boards`](usage.md#2-discover-offers-and-keep-the-company-list-healthy) las busca en los otros y da su línea nueva.
+
 ## Lo que todavía no sabe
 
-- **Ciudades que no están en su lista.** Dice que no las conoce, en vez de adivinar.
+- **Ciudades que no están en su lista.** Dice que no las conoce, en vez de adivinar, salvo si todo lo de alrededor pide visado.
 - **Quién ayuda con el visado.** Los calcula por país. Si una empresa se ofrece a tramitarlo, no se entera.
 - **Formas raras de decir las cosas.** Las reglas buscan frases, y siempre habrá quien escriba otra.
 

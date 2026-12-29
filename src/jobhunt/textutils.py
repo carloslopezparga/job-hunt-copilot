@@ -45,13 +45,32 @@ def html_to_text(raw: str | None, *, escaped: bool = False) -> str:
     parser = _TextExtractor()
     parser.feed(raw)
     parser.close()
-    text = "".join(parser.parts).replace("\xa0", " ")
+    return tidy("".join(parser.parts))
+
+
+_INVISIBLE = re.compile("[\u200b\u2060\ufeff]")  # they take no space, and are pasted unseen
+_LONE_BULLET = re.compile(r"^[-•](?:\n+[-•])*\n+(?:[-•] )?", re.M)
+_BULLETS_APART = re.compile(r"(^[-•] .+\n)\n+(?=[-•] )", re.M)
+
+
+def tidy(text: str) -> str:
+    """A posting as somebody would type it: one kind of space, a blank line at most, each bullet
+    on the line of its text and a list in one piece."""
+    text = _INVISIBLE.sub("", text.replace("\xa0", " ").replace("\r", ""))
     text = re.sub(r"[ \t]+", " ", text)
     text = re.sub(r" *\n *", "\n", text)
+    text = _LONE_BULLET.sub("- ", text)  # <li><p>...</p></li>
+    text = _BULLETS_APART.sub(r"\1", text)
     return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
 _COMBINING = re.compile(r"[\u0300-\u036f]")
+# Letters that are not another one with an accent: Wrocław, København, Straße.
+_LETTERS = {
+    "ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "đ": "d", "Đ": "d", "ð": "d", "ı": "i",
+    "ß": "ss", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe",
+}  # fmt: skip
+_OTHER_LETTER = re.compile(f"[{''.join(_LETTERS)}]")
 
 
 @lru_cache(maxsize=512)  # one description is folded once, not once per keyword
@@ -59,16 +78,20 @@ def fold(text: str) -> str:
     """Lowercase and strip accents so 'Prácticas' matches 'practicas'."""
     if text.isascii():
         return text.lower()
-    return _COMBINING.sub("", unicodedata.normalize("NFKD", text or "")).lower()
+    plain = _OTHER_LETTER.sub(lambda m: _LETTERS[m.group()], text)
+    return _COMBINING.sub("", unicodedata.normalize("NFKD", plain)).lower()
+
+
+@lru_cache(maxsize=4096)
+def _whole_word(term: str) -> re.Pattern[str]:
+    return re.compile(r"(?<![\w])" + re.escape(term) + r"(?![\w])")
 
 
 def contains_term(text: str, term: str) -> bool:
     """Whole-word, accent- and case-insensitive match (handles 'C++', 'A/B', 'M&A')."""
-    term_f = fold(term).strip()
-    if not term_f:
-        return False
-    pattern = r"(?<![\w])" + re.escape(term_f) + r"(?![\w])"
-    return re.search(pattern, fold(text)) is not None
+    term_f, text_f = fold(term).strip(), fold(text)
+    # most terms are not there at all, and that is much quicker to see
+    return bool(term_f) and term_f in text_f and bool(_whole_word(term_f).search(text_f))
 
 
 def find_terms(text: str, terms: list[str]) -> list[str]:
@@ -180,13 +203,9 @@ def _stem(word: str) -> str:
 
 
 @lru_cache(maxsize=256)
-def _stems(text: str) -> tuple[str, ...]:
-    return tuple(_stem(w) for w in re.findall(r"[a-z0-9+#]+", fold(text)))
-
-
-def _contains_run(haystack: tuple[str, ...], needle: tuple[str, ...]) -> bool:
-    n = len(needle)
-    return n > 0 and any(haystack[i : i + n] == needle for i in range(len(haystack) - n + 1))
+def _stems(text: str) -> str:
+    """' softwar engin intern ': with spaces around, a run of words is a piece of the text."""
+    return "".join(f" {_stem(w)}" for w in re.findall(r"[a-z0-9+#]+", fold(text))) + " "
 
 
 def find_roles(text: str, roles: list[str]) -> list[str]:
@@ -196,6 +215,6 @@ def find_roles(text: str, roles: list[str]) -> list[str]:
     found = []
     for role in roles:
         variants = [role, *_ROLE_VARIANTS.get(fold(role).strip(), [])]
-        if any(_contains_run(words, _stems(v)) for v in variants):
+        if any(_stems(v).strip() and _stems(v) in words for v in variants):
             found.append(role)
     return found

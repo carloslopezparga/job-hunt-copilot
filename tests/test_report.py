@@ -4,6 +4,7 @@ import base64
 import datetime as dt
 import hashlib
 import re
+from dataclasses import replace
 from html.parser import HTMLParser
 from pathlib import Path
 
@@ -13,7 +14,7 @@ from typer.testing import CliRunner
 from jobhunt import report
 from jobhunt.cli import app
 from jobhunt.models import Job
-from jobhunt.pipeline import discover_tracked, prepare_record
+from jobhunt.pipeline import discover_tracked, prepare_record, score_tracked
 from jobhunt.report import collect, render, write_report
 from jobhunt.scoring import score_job
 from jobhunt.sources import FixtureFetcher, load_companies
@@ -147,6 +148,39 @@ def test_what_is_left_out(tracker, profile, tmp_path):
     good = collect(tracker, profile, TODAY, page, min_score=65)
     assert good and all(o.score >= 65 for o in good)
     assert len(collect(tracker, profile, TODAY, page, limit=2)) == 2
+
+
+def test_with_thousands_it_works_out_the_ones_that_can_be_in_it(tracker, profile, tmp_path,
+                                                                monkeypatch):  # fmt: skip
+    page, best = tmp_path / "r.html", tracker.jobs()[0].job
+    tracker.upsert_jobs([replace(best, external_id=f"copy-{n}", title=f"Clerk {n}",
+                                 employment_type="full_time") for n in range(400)])  # fmt: skip
+    slow = [o.record.id for o in collect(tracker, profile, TODAY, page, limit=5)]
+    score_tracked(tracker, profile, TODAY)
+    worst = tracker.jobs()[-1]
+    seen = []
+    monkeypatch.setattr(report, "score_job", lambda *a: seen.append(a[0]) or score_job(*a))
+    assert [o.record.id for o in collect(tracker, profile, TODAY, page, limit=5)] == slow
+    assert len(seen) == 300
+    tracker.set_status(worst.id, "applied")  # the last one of all, but you are in it
+    shown = [o.record.id for o in collect(tracker, profile, TODAY, page, limit=5)]
+    assert shown == [*slow, worst.id]
+
+
+def test_many_postings_are_columns_and_not_a_tower_of_dots(tracker, profile, tmp_path):
+    few = Page(write_report(tracker, profile, TODAY, tmp_path / "r.html")[0].read_text("utf-8"))
+    assert [a["class"] for tag, a in few.tags if tag == "i"].count("good") > 1  # and the key's
+    assert not any(a.get("class") == "column" for _, a in few.tags)
+    best = tracker.jobs()[0].job
+    tracker.upsert_jobs([replace(best, external_id=f"copy-{n}", title=f"Clerk {n}",
+                                 employment_type="full_time") for n in range(180)])  # fmt: skip
+    many = Page(write_report(tracker, profile, TODAY, tmp_path / "r.html")[0].read_text("utf-8"))
+    columns = [int(a["height"]) for _, a in many.tags if a.get("class") == "column"]
+    assert max(columns) <= 90 and min(columns) >= 7
+    assert len([tag for tag, _ in many.tags if tag == "i"]) == 3  # the three of the key
+    labels = [a["aria-label"] for tag, a in many.tags if a.get("class") == "bin"]
+    counts = [int(re.search(r"(\d+) posting", label).group(1)) for label in labels]
+    assert sum(counts) == 191 and sum(map(bool, counts)) == len(columns)
 
 
 def test_a_posting_that_was_taken_down(tracker, profile, tmp_path):

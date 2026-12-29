@@ -10,7 +10,7 @@ import re
 import pytest
 
 from jobhunt.dates import Period, extract_periods
-from jobhunt.languages import required_languages
+from jobhunt.languages import language_groups
 from jobhunt.models import Job
 from jobhunt.scoring import assess_location, score_job
 from jobhunt.textutils import find_roles
@@ -26,6 +26,7 @@ SPANISH = {
     "Pide visado": "Needs a visa",
     "Francés": "French",
     "Francés, alemán": "French, German",
+    "Francés o español o alemán": "French or Spanish or German",
     "Nada": "Nothing",
     "Sí": "Yes",
     "En remoto": "Remote",
@@ -34,6 +35,7 @@ SPANISH = {
     "Ámsterdam": "Amsterdam",
     "De junio a septiembre de 2027": "June to September 2027",
     "De junio a septiembre de 2026": "June to September 2026",
+    "Enero de 2027": "January 2027",
     "Enero de 2027 o julio de 2027": "January 2027 or July 2027",
     "No lo dice": "It does not say",
 }
@@ -77,8 +79,8 @@ def test_places(place, answer, profile):
 
 @pytest.mark.parametrize(("text", "answer"), table(2))
 def test_languages(text, answer):
-    title = text.startswith("Sales Intern")
-    assert (", ".join(required_languages(text, title=title)) or "Nothing") == answer
+    asked = language_groups(text, title=text.startswith("Sales Intern"))
+    assert (", ".join(" or ".join(group) for group in asked) or "Nothing") == answer
 
 
 @pytest.mark.parametrize(("title", "answer"), table(3))
@@ -129,6 +131,21 @@ def test_the_same_internship_in_four_places(place, answer, offers, profile):
         offers["imc_macro_analyst_intern_amsterdam"], location=where, locations=[where]
     )
     assert score_job(job, profile, TODAY).score == int(answer)
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_places_that_looked_possible(language, profile):
+    """The table of section 7 has the title or the places first, and all of them need a visa."""
+    said = re.search(r"^## 7\. .*?(?=^## )", PAGES[language], re.S | re.M).group()
+    cells = [row.split(" | ")[0] for row in re.findall(r"^\| (`.+) \|$", said, re.M)]
+    assert len(cells) == 3
+    for cell in cells:
+        first, *others = re.findall(r"`(.+?)`", cell)
+        title, places = "Intern", [first, *others]
+        if first.startswith("Intern"):
+            title, places = first, ["Montreal", "London", "Singapore", "Warsaw"]
+        job = Job("greenhouse", "1", "Co", "co", title, "u", location=places[0], locations=places)
+        assert assess_location(job, profile).tier == "visa", cell
 
 
 def test_the_number_of_real_postings(offers):

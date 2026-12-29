@@ -9,11 +9,13 @@ tested offline with JSON fixtures.
 from __future__ import annotations
 
 import datetime as dt
+import gzip
 import http.client
 import json
 import time
 import urllib.error
 import urllib.request
+import zlib
 from abc import ABC, abstractmethod
 from pathlib import Path
 from typing import Any, Protocol
@@ -47,13 +49,21 @@ class HttpFetcher:
 
     def get_json(self, url: str, *, key: str) -> Any:  # noqa: ARG002 - key unused online
         request = urllib.request.Request(
-            url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"}
+            url,
+            headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "application/json",
+                "Accept-Encoding": "gzip",  # a board weighs about six times less
+            },
         )
         last_error: Exception | None = None
         for attempt in range(self.retries + 1):
             try:
                 with urllib.request.urlopen(request, timeout=self.timeout) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
+                    body = resp.read()
+                    if resp.headers.get("Content-Encoding") == "gzip":
+                        body = gzip.decompress(body)
+                    payload = json.loads(body.decode("utf-8"))
                 time.sleep(self.delay)
                 return payload
             except urllib.error.HTTPError as exc:
@@ -62,7 +72,7 @@ class HttpFetcher:
                 last_error = exc
                 if exc.code < 500 and exc.code != 429:
                     break
-            except (OSError, http.client.HTTPException, ValueError) as exc:
+            except (OSError, EOFError, zlib.error, http.client.HTTPException, ValueError) as exc:
                 last_error = exc  # no network, cut halfway, hung up without answering, not JSON
             time.sleep(2**attempt)
         raise SourceError(f"failed to fetch {url}: {last_error}")
