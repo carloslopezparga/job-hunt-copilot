@@ -309,7 +309,7 @@ def test_cv_leaves_out_what_its_font_cannot_draw_and_says_so(profile, quant_job,
     profile.experience[0].bullets = [{"en": "Launched 🚀 the 𝗯𝗲𝘁𝗮 to ① team 👍🏽"}]
     result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
     assert "Launched the beta to 1 team" in cv_text(result.files["cv"])
-    assert result.warnings == ["CV: its font has no 🚀 👍, so they are left out"]
+    assert result.warnings == ["left out of the CV, because its font has no 🚀 👍"]
 
 
 def test_cv_addresses_are_short_and_open(profile, quant_job, tmp_path):
@@ -343,7 +343,7 @@ def test_a_full_life_still_fits_one_page(profile, quant_job, tmp_path, jobs, bul
     text = " ".join(cv_text(result.files["cv"]).split())
     assert len(PdfReader(result.files["cv"]).pages) == 1
     assert all(f"Analyst {n}" in text for n in range(jobs))  # no job disappears
-    gone = [w for w in result.warnings if w.startswith("  - ")]
+    gone = [w for w in result.warnings if w.startswith("left out of the CV, to fit one page: ")]
     for n in range(jobs):
         for b in range(bullets):  # each bullet is in the CV or in the warnings, never lost
             said = any(f"report number {n}.{b} " in w for w in gone)
@@ -369,7 +369,7 @@ def test_cv_that_cannot_fit_stays_whole_and_says_so(profile, quant_job, tmp_path
     result = prepare_application(quant_job, fuller(profile, 25, 2), tmp_path, today=TODAY)
     pages = len(PdfReader(result.files["cv"]).pages)
     assert pages > 1
-    assert result.warnings == [f"CV: it takes {pages} pages, and there is no way to fit one page"]
+    assert result.warnings == [f"the CV takes {pages} pages: there is no way to fit one page"]
     assert "report number 24.1 " in " ".join(cv_text(result.files["cv"]).split())
 
 
