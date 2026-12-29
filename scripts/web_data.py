@@ -1,7 +1,7 @@
 """The scoring rules and the made-up candidate as JSON, for the page that scores a posting live.
 
     python scripts/web_data.py rules > rules.json
-    python scripts/web_data.py cases 200 > cases.json
+    python scripts/web_data.py cases 400 > cases.json
 
 The page (https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#puntua) has the algorithm
 in TypeScript. The lists of words, the weights and the places come from here, and the cases are
@@ -90,10 +90,12 @@ def rules() -> dict:
         },
         "enough": PROFILE.scoring.min_score_to_prepare,
         "fullSkills": scoring.SKILLS_FOR_FULL_MARKS,
+        "mostYears": scoring.MOST_YEARS_ASKED,
         "places": places,
         "words": {
             "internship": textutils.INTERNSHIP_TERMS,
             "newGrad": scoring.NEW_GRAD_TERMS,
+            "agreements": scoring.AGREEMENTS,
             "variants": textutils._ROLE_VARIANTS,
             "languages": languages.LANGUAGE_NAMES,
             "filler": sorted(languages._FILLER),
@@ -122,6 +124,14 @@ TITLES = [
     "ML Engineer",
     "Consultant",
     "Graduate Programme",
+    "2027 Summer Data Analyst",
+    "2026 Summer Internship",
+    "Summer Analyst Program 2027",
+    "Beca de ciencia de datos",
+    "Stage - Data Analyst (H/F)",
+    "Early Stage Investor",
+    "Sales Intern, French Market",
+    "Analyst, German Market",
 ]
 TAILS = [
     "",
@@ -134,6 +144,14 @@ TAILS = [
     " - Verano 2027",
     ", off-cycle 2027",
     " - Summer 2028",
+    " - 2027 Off-Cycle",
+    " (June to August 2027)",
+    " (January or July 2027)",
+    " - Winter 2026/27",
+    " 2026/2027",
+    " (ASAP)",
+    ", Class of 2028",
+    " (Summer '27)",
 ]
 SENTENCES = [
     "You will build machine learning models in Python and PyTorch.",
@@ -160,6 +178,29 @@ SENTENCES = [
     "Placement year students are welcome.",
     "Native Spanish speaker; Catalan valorable.",
     "Our cloud native platform serves the whole of Europe.",
+    "Applications close on 31 January 2027.",
+    "Apply as soon as possible: we review on a rolling basis.",
+    "Interviews take place in January and February 2027.",
+    "You will graduate between December 2027 and June 2028.",
+    "It starts in June 2027, for students graduating in 2028.",
+    "Founded in June 2015, we have offices in five cities.",
+    "In March 2026 we opened an office in Madrid.",
+    "Revenue grew by 40 % in Q2 2027.",
+    "The position starts in Q3 2027.",
+    "You will make an immediate impact.",
+    "Immediate start.",
+    "Incorporación inmediata.",
+    "It starts in January or July 2027.",
+    "From 1 June to 31 August 2027.",
+    "Prácticas de noviembre a marzo de 2027.",
+    "Start date: 06/2027.",
+    "Starts July 1st, 2027.",
+    "Stage à partir de juin 2027.",
+    "Our 2027 internship programme is open.",
+    "An internship for the course 2026/27.",
+    "We are the leader in the German market.",
+    "With over 20 years of experience in payments.",
+    "Convenio de prácticas con la universidad.",
 ]
 
 
