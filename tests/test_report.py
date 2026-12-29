@@ -149,6 +149,20 @@ def test_what_is_left_out(tracker, profile, tmp_path):
     assert len(collect(tracker, profile, TODAY, page, limit=2)) == 2
 
 
+def test_a_posting_that_was_taken_down(tracker, profile, tmp_path):
+    """If you did nothing with it, it goes. If you have its drafts, it stays and says so."""
+    first, second = tracker.jobs()[:2]
+    tracker.set_status(second.id, "prepared")
+    with tracker.conn:
+        tracker.conn.execute(
+            "UPDATE jobs SET gone_at='2026-10-06' WHERE id IN (?, ?)", (first.id, second.id)
+        )
+    page, _ = write_report(tracker, profile, TODAY, tmp_path / "r.html")
+    text = page.read_text(encoding="utf-8")
+    assert f'id="offer-{first.id}"' not in text and f'id="offer-{second.id}"' in text
+    assert text.count("No longer listed on its board since 6 Oct 2026.") == 1
+
+
 def test_an_empty_tracker(profile, tmp_path):
     with Tracker(tmp_path / "t.db", clock=lambda: TODAY) as t:
         page, count = write_report(t, profile, TODAY, tmp_path / "r.html")

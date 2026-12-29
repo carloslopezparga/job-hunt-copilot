@@ -40,6 +40,7 @@ from jobhunt.pipeline import (
     LocationFilter,
     apply_filter,
     discover_tracked,
+    news,
     prepare_record,
     score_tracked,
 )
@@ -233,7 +234,7 @@ def _discover_into(
         console.print(f"  [yellow]![/yellow] {name}: {error}")
     console.print(
         f"[bold]{summary.inserted} new[/bold], {summary.updated} refreshed, "
-        f"{summary.duplicates} duplicates skipped "
+        f"{summary.duplicates} duplicates skipped, {summary.gone} no longer listed "
         f"({len(summary.boards_ok)} boards OK, {len(summary.errors)} failed)."
     )
 
@@ -373,7 +374,7 @@ def score(
         run = score_tracked(tracker, profile, _today(), force=rescore)
         records = [
             r
-            for r in tracker.jobs(status=["new", "prepared"])
+            for r in tracker.jobs(status=["new", "prepared"], listed_only=True)
             if r.score is not None and r.score >= min_score
         ]
     records = apply_filter(records, profile, flt)
@@ -460,7 +461,7 @@ def prepare(
         targets = list(ids or [])
         if top:
             threshold = profile.scoring.min_score_to_prepare
-            best = [r.id for r in tracker.jobs(status="new", min_score=threshold)]
+            best = [r.id for r in tracker.jobs(status="new", min_score=threshold, listed_only=True)]
             targets += [i for i in best if i not in targets][:top]
         if not targets:
             err.print("Nothing to prepare: pass job ids or --top N (run `jobhunt score` first).")
@@ -554,9 +555,7 @@ def run_cmd(
         scoring = score_tracked(tracker, profile, _today())
         if scoring.reason in ("profile changed", "migrated database"):
             console.print("profile.yaml (or the scoring rules) changed: re-scored every job.")
-        fresh = [r for r in tracker.first_seen_after(previous)
-                 if r.score is not None and r.score >= threshold]  # fmt: skip
-        shortlist = apply_filter(fresh, profile, LocationFilter.from_profile(profile))
+        shortlist, seen_before = news(tracker, profile, previous, scoring)
         if previous is None:
             console.print(
                 "First run: jobs found from now on count as new; jobs tracked by older "
@@ -565,6 +564,12 @@ def run_cmd(
         console.print(
             f"[bold]{len(shortlist)} new offer(s)[/bold] with score >= {threshold:g} "
             f"(of {len(tracker.first_seen_after(previous))} new postings)."
+            + (
+                f" {seen_before} had been seen before and did not pass: the posting, your profile "
+                "or the rules have changed."
+                if seen_before
+                else ""
+            )
         )
         _print_jobs(shortlist, explain=True)
 
@@ -874,6 +879,8 @@ def _print_detail(tracker: Tracker, job_id: int) -> None:
     console.print(f"  status: [bold]{r.status}[/bold] since {r.status_changed_at}")
     if r.applied_at:
         console.print(f"  applied: {r.applied_at} · next follow-up: {r.next_followup_at or '-'}")
+    if r.gone_at:
+        console.print(f"  [yellow]no longer listed on its board since {r.gone_at}[/yellow]")
     if r.prepared_dir:
         console.print(f"  material: {r.prepared_dir}")
     if r.notes:

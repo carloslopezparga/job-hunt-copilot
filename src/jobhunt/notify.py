@@ -7,6 +7,7 @@ nothing is ever sent to employers or recruiters.
 
 from __future__ import annotations
 
+import http.client
 import json
 import mimetypes
 import os
@@ -49,7 +50,7 @@ class UrllibPoster:
                 return json.loads(exc.read().decode("utf-8"))
             except (ValueError, OSError):
                 return {"ok": False, "description": f"HTTP {exc.code}"}
-        except (urllib.error.URLError, TimeoutError, ValueError) as exc:
+        except (OSError, http.client.HTTPException, ValueError) as exc:
             return {"ok": False, "description": str(exc.__class__.__name__)}
 
 

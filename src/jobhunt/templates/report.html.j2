@@ -93,6 +93,9 @@
     <p class="company">{{ job.company }}</p>
     <h2 id="title-{{ id }}" tabindex="-1">{{ job.title }}</h2>
     <p class="facts">{{ [job.location, {"onsite": "on site", "hybrid": "hybrid", "remote": "remote"}.get(job.workplace_type), {"internship": "internship", "full_time": "full time", "part_time": "part time", "contract": "contract", "temporary": "temporary"}.get(job.employment_type), "posted " ~ day(job.posted_at) if job.posted_at]|select|join(" · ") }}</p>
+{% if offer.record.gone_at %}
+    <p class="limit">No longer listed on its board since {{ day(offer.record.gone_at) }}.</p>
+{% endif %}
 {% if offer.url and not made_up %}
     <p><a class="button" href="{{ offer.url }}" target="_blank" rel="noopener noreferrer">Open the posting</a></p>
 {% endif %}

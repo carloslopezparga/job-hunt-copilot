@@ -14,7 +14,8 @@
   - [`sources/`](../src/jobhunt/sources/): base.py (interface, fetchers), greenhouse/lever/ashby, check.py
   - [`location.py`](../src/jobhunt/location.py): place parsing, visa checks, location tiers and levels
   - [`languages.py`](../src/jobhunt/languages.py): language requirements in postings vs. your profile
-  - [`scoring.py`](../src/jobhunt/scoring.py): 0-100 score, explanation, hard caps, date windows, dedup
+  - [`dates.py`](../src/jobhunt/dates.py): when the job happens, among all the dates of a posting
+  - [`scoring.py`](../src/jobhunt/scoring.py): 0-100 score, explanation, hard caps, dedup
   - [`pipeline.py`](../src/jobhunt/pipeline.py): discover/score/prepare steps, re-scoring, location filters
   - [`bot.py`](../src/jobhunt/bot.py): Telegram bot: commands, buttons, daily search
   - [`tracker.py`](../src/jobhunt/tracker.py): SQLite states, history, follow-ups, run markers, CSV

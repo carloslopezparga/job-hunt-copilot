@@ -24,6 +24,7 @@ class DiscoverySummary:
     inserted: int
     updated: int
     duplicates: int  # already tracked under another id, or repeated within this fetch
+    gone: int  # no longer on their board
     boards_ok: dict[str, int]  # company name -> postings found
     errors: dict[str, str]  # company name -> error
 
@@ -36,10 +37,13 @@ def discover_tracked(
     result = discover(companies, fetcher)
     jobs = deduplicate(result.jobs)
     stats = tracker.upsert_jobs(jobs)
+    # An empty board is more often a hiccup than a company that hires nobody: it proves nothing.
+    gone = sum(tracker.mark_gone(c.ats, c.slug) for c in companies if result.counts.get(c.name))
     return DiscoverySummary(
         inserted=stats.inserted,
         updated=stats.updated,
         duplicates=stats.duplicates + len(result.jobs) - len(jobs),
+        gone=gone,
         boards_ok=result.counts,
         errors=result.errors,
     )
@@ -79,6 +83,9 @@ def prepare_record(
 class ScoringRun:
     scored: int
     reason: str  # "new jobs", "profile changed", "migrated database" or "forced"
+    # Offers seen before that were not good enough and now are: the posting was edited, or the
+    # profile or the rules changed. They are news as much as the ones published today.
+    risen: list[int] = field(default_factory=list)
 
     @property
     def rescored_all(self) -> bool:
@@ -88,8 +95,8 @@ class ScoringRun:
 def score_tracked(
     tracker: Tracker, profile: Profile, today: dt.date, force: bool = False
 ) -> ScoringRun:
-    """Score unscored jobs; re-score everything if forced or if the profile (or the
-    scoring logic) changed since the last scoring."""
+    """Score the jobs that are new or have been edited; re-score everything if forced or if the
+    profile (or the scoring logic) changed since the last scoring."""
     fingerprint = scoring_fingerprint(profile)
     stored = tracker.get_meta(FINGERPRINT_KEY)
     if force:
@@ -102,11 +109,33 @@ def score_tracked(
         reason, records = "migrated database", tracker.jobs()
     else:
         reason, records = "new jobs", tracker.jobs(unscored_only=True)
+    enough, risen = profile.scoring.min_score_to_prepare, []
     for record in records:
         result = score_job(record.job, profile, today)
         tracker.set_score(record.id, result.score, result.explanation)
+        if record.score is not None and record.score < enough <= result.score:
+            risen.append(record.id)
     tracker.set_meta(FINGERPRINT_KEY, fingerprint)
-    return ScoringRun(scored=len(records), reason=reason)
+    return ScoringRun(scored=len(records), reason=reason, risen=risen)
+
+
+def news(
+    tracker: Tracker, profile: Profile, since: str | None, scoring: ScoringRun
+) -> tuple[list[JobRecord], int]:
+    """What deserves a look, best first: offers first seen after ``since`` and, except in the first
+    run (``since`` is None), offers that have risen. All of them still new, still listed, good
+    enough and in a place that passes the filters of the profile. And how many had been seen."""
+    first_seen = {r.id for r in tracker.first_seen_after(since)}
+    risen = set(scoring.risen) if since is not None else set()
+    good = tracker.jobs(
+        status="new", min_score=profile.scoring.min_score_to_prepare, listed_only=True
+    )
+    chosen = apply_filter(
+        (r for r in good if r.id in first_seen or r.id in risen),
+        profile,
+        LocationFilter.from_profile(profile),
+    )
+    return chosen, sum(r.id not in first_seen for r in chosen)
 
 
 @dataclass

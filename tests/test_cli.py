@@ -127,9 +127,19 @@ def test_prepare_status_followups_export(env, fixtures_dir):
 
     out = env / "apps.csv"
     assert run("export", str(out)).exit_code == 0
-    rows = list(csv.DictReader(out.open(encoding="utf-8")))
+    rows = list(csv.DictReader(out.open(encoding="utf-8-sig")))
     assert len(rows) == 11
     assert next(r for r in rows if r["id"] == "1")["status"] == "applied"
+
+
+def test_a_posting_that_was_taken_down_is_no_longer_offered(env, fixtures_dir):
+    discover_and_score(fixtures_dir)
+    with Tracker(env / "data" / "jobhunt.db") as tracker, tracker.conn:
+        best = tracker.jobs(status="new")[0]
+        tracker.conn.execute("UPDATE jobs SET gone_at='2026-10-06' WHERE id=?", (best.id,))
+    assert best.job.title not in run("score").output
+    assert "no longer listed on its board since 2026-10-06" in run("status", str(best.id)).output
+    assert f"#{best.id} " not in run("prepare", "--top", "1").output
 
 
 def test_prepare_top_and_spanish(env, fixtures_dir):

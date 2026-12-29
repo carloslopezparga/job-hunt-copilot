@@ -5,6 +5,9 @@ are not interested in is marked discarded.
 Marking a job as ``applied`` (or logging a ``follow_up``) schedules the next
 follow-up reminder ``FOLLOWUP_DAYS`` later. The tracker only records what the
 user did; it never contacts anyone.
+
+A posting that its board no longer lists is kept, with the day it was missed
+(``gone_at``): it stops being an option, and what you did with it stays.
 """
 
 from __future__ import annotations
@@ -21,6 +24,7 @@ from jobhunt.models import Job
 from jobhunt.scoring import dedup_key
 
 FOLLOWUP_DAYS = 7
+SAME_SEASON_DAYS = 90  # the same title after this long is next year's offer, not a copy of this one
 STATUSES = ("new", "prepared", "applied", "follow_up", "interview", "rejected", "discarded")
 STATUS_ALIASES = {
     "nuevo": "new",
@@ -35,7 +39,7 @@ STATUS_ALIASES = {
     "descartada": "discarded",
 }
 OPEN_FOLLOWUP_STATUSES = ("applied", "follow_up")
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS jobs (
@@ -59,6 +63,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     first_seen        TEXT NOT NULL,
     first_seen_at     TEXT,
     last_seen         TEXT NOT NULL,
+    gone_at           TEXT,
     score             INTEGER,
     score_explanation TEXT,
     scored_at         TEXT,
@@ -103,9 +108,14 @@ CSV_COLUMNS = [
     "source",
     "posted_at",
     "first_seen",
+    "gone_at",
     "prepared_dir",
     "notes",
 ]
+# What a score depends on: if any of it changes, the posting is scored again.
+SCORED_FIELDS = (
+    "title", "location", "locations", "workplace_type", "employment_type", "description", "sector",
+)  # fmt: skip
 
 
 class TrackerError(ValueError):
@@ -131,6 +141,7 @@ class JobRecord:
     first_seen: str
     first_seen_at: str | None
     last_seen: str
+    gone_at: str | None  # the day on which its board no longer listed it
     applied_at: str | None
     next_followup_at: str | None
     prepared_dir: str | None
@@ -164,6 +175,7 @@ class JobRecord:
             first_seen=row["first_seen"],
             first_seen_at=row["first_seen_at"],
             last_seen=row["last_seen"],
+            gone_at=row["gone_at"],
             applied_at=row["applied_at"],
             next_followup_at=row["next_followup_at"],
             prepared_dir=row["prepared_dir"],
@@ -184,6 +196,18 @@ class Event:
     from_status: str | None
     to_status: str
     note: str
+
+
+# These come from the internet, and a spreadsheet runs what begins with one of these marks.
+FOREIGN = ("company", "title", "location", "url", "score_explanation")
+FORMULA_MARKS = ("=", "+", "-", "@", "\t", "\r")
+
+
+def _without_formulas(row: dict[str, object]) -> dict[str, object]:
+    return {
+        k: f"'{v}" if k in FOREIGN and str(v).startswith(FORMULA_MARKS) else v
+        for k, v in row.items()
+    }
 
 
 def _utc_now() -> dt.datetime:
@@ -220,6 +244,8 @@ class Tracker:
         columns = {r["name"] for r in self.conn.execute("PRAGMA table_info(jobs)")}
         if "first_seen_at" not in columns:  # v1 -> v2
             self.conn.execute("ALTER TABLE jobs ADD COLUMN first_seen_at TEXT")
+        if "gone_at" not in columns:  # v2 -> v3
+            self.conn.execute("ALTER TABLE jobs ADD COLUMN gone_at TEXT")
 
     # -- key/value metadata ------------------------------------------------------
     def get_meta(self, key: str) -> str | None:
@@ -255,10 +281,14 @@ class Tracker:
     def upsert_jobs(self, jobs: Iterable[Job]) -> UpsertResult:
         """Insert new jobs, refresh known ones, skip duplicates of jobs already tracked.
 
-        User-owned fields (status, notes, dates) are never overwritten.
+        User-owned fields (status, notes, dates) are never overwritten. A posting that has been
+        edited keeps its score until the next scoring, which will look at it again.
         """
+        jobs = list(jobs)
+        listed = {job.uid for job in jobs}
         result = UpsertResult()
         today = self._today()
+        season = (self.clock() - dt.timedelta(days=SAME_SEASON_DAYS)).isoformat()
         seen_at = self.timestamp()
         with self.conn:
             for job in jobs:
@@ -267,34 +297,27 @@ class Tracker:
                     "SELECT id FROM jobs WHERE uid = ?", (job.uid,)
                 ).fetchone()
                 if existing:
-                    self.conn.execute(
-                        """UPDATE jobs SET title=?, url=?, location=?, locations=?,
-                               workplace_type=?, employment_type=?, department=?,
-                               description=?, posted_at=?, sector=?, dedup_key=?, last_seen=?
-                           WHERE id=?""",
-                        (
-                            job.title,
-                            job.url,
-                            job.location,
-                            json.dumps(job.locations),
-                            job.workplace_type,
-                            job.employment_type,
-                            job.department,
-                            job.description,
-                            job.posted_at,
-                            job.sector,
-                            key,
-                            today,
-                            existing["id"],
-                        ),
-                    )
+                    self._refresh(existing["id"], job, key, today)
                     result.updated += 1
                     continue
                 twin = self.conn.execute(
-                    "SELECT id FROM jobs WHERE dedup_key = ?", (key,)
+                    "SELECT id, uid FROM jobs WHERE dedup_key=? AND last_seen>=? ORDER BY id DESC",
+                    (key, season),
                 ).fetchone()
+                if twin and twin["uid"] not in listed and job.source != "manual":
+                    # Taken down and posted again: the same offer, with another link.
+                    self.conn.execute(
+                        """UPDATE jobs SET uid=?, source=?, external_id=?, company_slug=?
+                           WHERE id=?""",
+                        (job.uid, job.source, job.external_id, job.company_slug, twin["id"]),
+                    )
+                    self._refresh(twin["id"], job, key, today)
+                    result.updated += 1
+                    continue
                 if twin:
-                    self.conn.execute("UPDATE jobs SET last_seen=? WHERE id=?", (today, twin["id"]))
+                    self.conn.execute(
+                        "UPDATE jobs SET last_seen=?, gone_at=NULL WHERE id=?", (today, twin["id"])
+                    )
                     result.duplicates += 1
                     continue
                 cur = self.conn.execute(
@@ -331,6 +354,35 @@ class Tracker:
                 result.inserted += 1
         return result
 
+    def _refresh(self, job_id: int, job: Job, key: str, today: str) -> None:
+        """What the board says today of a posting that is already here."""
+        old = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
+        now = {
+            **{f: getattr(job, f) for f in ("title", "url", "location", "workplace_type")},
+            **{f: getattr(job, f) for f in ("employment_type", "department", "description")},
+            "locations": json.dumps(job.locations),
+            "posted_at": job.posted_at,
+            "sector": job.sector,
+            "dedup_key": key,
+            "last_seen": today,
+            "gone_at": None,
+        }
+        if any(old[f] != now[f] for f in SCORED_FIELDS):
+            now["scored_at"] = None
+        fields = ", ".join(f"{f}=?" for f in now)
+        self.conn.execute(f"UPDATE jobs SET {fields} WHERE id=?", (*now.values(), job_id))
+
+    def mark_gone(self, source: str, company_slug: str) -> int:
+        """After reading a board: whatever was on it before today and is not now has been taken
+        down. Returns how many are missing for the first time."""
+        with self.conn:
+            cur = self.conn.execute(
+                "UPDATE jobs SET gone_at=? WHERE source=? AND company_slug=? AND last_seen<?"
+                " AND gone_at IS NULL",
+                (self._today(), source, company_slug, self._today()),
+            )
+        return cur.rowcount
+
     def get(self, job_id: int) -> JobRecord:
         row = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         if row is None:
@@ -342,7 +394,10 @@ class Tracker:
         status: str | Iterable[str] | None = None,
         min_score: float | None = None,
         unscored_only: bool = False,
+        listed_only: bool = False,
     ) -> list[JobRecord]:
+        """Best first. ``unscored_only``: never scored, or edited since. ``listed_only``: without
+        the ones that their board has taken down."""
         clauses, params = [], []
         if status:
             statuses = [status] if isinstance(status, str) else list(status)
@@ -353,7 +408,9 @@ class Tracker:
             clauses.append("score >= ?")
             params.append(min_score)
         if unscored_only:
-            clauses.append("score IS NULL")
+            clauses.append("(score IS NULL OR scored_at IS NULL)")
+        if listed_only:
+            clauses.append("gone_at IS NULL")
         where = f"WHERE {' AND '.join(clauses)}" if clauses else ""
         rows = self.conn.execute(
             f"SELECT * FROM jobs {where} ORDER BY score IS NULL, score DESC, id", params
@@ -446,32 +503,36 @@ class Tracker:
         records = self.jobs(status=status)
         path = Path(path)
         path.parent.mkdir(parents=True, exist_ok=True)
-        with path.open("w", newline="", encoding="utf-8") as fh:
+        # With its mark at the beginning: without it, Excel takes the accents for something else.
+        with path.open("w", newline="", encoding="utf-8-sig") as fh:
             writer = csv.DictWriter(fh, fieldnames=CSV_COLUMNS)
             writer.writeheader()
             for r in records:
                 writer.writerow(
-                    {
-                        "id": r.id,
-                        "company": r.job.company,
-                        "title": r.job.title,
-                        "location": r.job.location,
-                        "workplace_type": r.job.workplace_type,
-                        "employment_type": r.job.employment_type,
-                        "sector": r.job.sector or "",
-                        "score": "" if r.score is None else r.score,
-                        "score_explanation": r.score_explanation or "",
-                        "status": r.status,
-                        "status_changed_at": r.status_changed_at,
-                        "applied_at": r.applied_at or "",
-                        "next_followup_at": r.next_followup_at or "",
-                        "url": r.job.url,
-                        "source": r.job.source,
-                        "posted_at": r.job.posted_at or "",
-                        "first_seen": r.first_seen,
-                        "prepared_dir": r.prepared_dir or "",
-                        "notes": r.notes,
-                    }
+                    _without_formulas(
+                        {
+                            "id": r.id,
+                            "company": r.job.company,
+                            "title": r.job.title,
+                            "location": r.job.location,
+                            "workplace_type": r.job.workplace_type,
+                            "employment_type": r.job.employment_type,
+                            "sector": r.job.sector or "",
+                            "score": "" if r.score is None else r.score,
+                            "score_explanation": r.score_explanation or "",
+                            "status": r.status,
+                            "status_changed_at": r.status_changed_at,
+                            "applied_at": r.applied_at or "",
+                            "next_followup_at": r.next_followup_at or "",
+                            "url": r.job.url,
+                            "source": r.job.source,
+                            "posted_at": r.job.posted_at or "",
+                            "first_seen": r.first_seen,
+                            "gone_at": r.gone_at or "",
+                            "prepared_dir": r.prepared_dir or "",
+                            "notes": r.notes,
+                        }
+                    )
                 )
         return len(records)
 

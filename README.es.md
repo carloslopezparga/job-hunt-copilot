@@ -127,8 +127,8 @@ Las ofertas nuevas que encajan también pueden llegar a tu chat de Telegram, y `
 
 - **Fuentes**: `sources/` (`greenhouse`, `lever`, `ashby`, `check`). API públicas de portales de empleo, en JSON, con la biblioteca estándar.
 - **Núcleo**: `profile.py`, `models.py`, `pipeline.py`. Perfil en YAML, ofertas en un formato común, y los pasos buscar → puntuar → preparar.
-- **Nota**: `scoring.py`, `location.py`, `languages.py`. Reglas con peso y topes, según `profile.yaml`.
-- **Registro**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (o `discarded`), historial y exportación a CSV.
+- **Nota**: `scoring.py`, `dates.py`, `location.py`, `languages.py`. Reglas con peso y topes, según `profile.yaml`.
+- **Registro**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (o `discarded`), historial y exportación a CSV. Se entera de las ofertas que se cambian o se retiran.
 - **Documentos**: `generator/`. Plantillas de Jinja2 (inglés y español), PDF con reportlab y, si se quiere, `anthropic` para pulir, detrás de un filtro de datos.
 - **Formas de usarlo**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`, `report.py`. Comandos con Typer, bot de Telegram (tu chat), lista en Markdown y una página HTML.
 
