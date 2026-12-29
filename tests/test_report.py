@@ -84,7 +84,7 @@ def test_the_page_loads_nothing(tracker, profile, tmp_path):
     tags = Page(html).tags
     assert count == len(tracker.jobs())
     assert not {t for t, _ in tags} & {"img", "iframe", "object", "embed", "base"}
-    # The picture of the tab is written in the page: without one, a browser asks the site for its own.
+    # The picture of the tab is in the page: without one, a browser asks the site for its own.
     (icon,) = [a for t, a in tags if t == "link"]
     assert icon["rel"] == "icon" and icon["href"].startswith("data:image/svg+xml,")
     assert all("src" not in a and "style" not in a for _, a in tags)
