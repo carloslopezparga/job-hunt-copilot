@@ -4,7 +4,7 @@
 
 Una búsqueda por palabras encuentra *Madrid*, *remote* y *French* en una oferta. No sabe si Madrid es el sitio o uno de siete, si *remote* es remoto desde aquí, ni si el francés es obligatorio o un plus. La nota depende de saberlo, así que estas son las cosas que las reglas tuvieron que aprender.
 
-Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en Madrid, puede trabajar en toda la UE y habla español e inglés. Una [prueba](../tests/test_case_study.py) lee esta página y comprueba cada línea.
+Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en Madrid, puede trabajar en toda la UE y habla español e inglés. Una [prueba](../tests/test_case_study.py) lee esta página y prueba sus ejemplos.
 
 ## 1. Un sitio es más que su nombre
 

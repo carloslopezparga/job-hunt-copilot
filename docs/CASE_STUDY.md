@@ -4,7 +4,7 @@
 
 A search for words finds *Madrid*, *remote* and *French* in a job posting. It does not know whether Madrid is the place or one of seven, whether *remote* is remote from here, or whether French is required or a plus. The score depends on knowing it, so these are the things the rules had to learn.
 
-The examples are for the [candidate of the demo](../profile.example.yaml): lives in Madrid, can work anywhere in the EU, speaks Spanish and English. A [test](../tests/test_case_study.py) reads this page and checks every line.
+The examples are for the [candidate of the demo](../profile.example.yaml): lives in Madrid, can work anywhere in the EU, speaks Spanish and English. A [test](../tests/test_case_study.py) reads this page and tries its examples.
 
 ## 1. A place is more than its name
 
