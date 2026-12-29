@@ -201,6 +201,39 @@ def test_letter_of_someone_who_has_finished(profile, quant_job):
     assert "studying" not in everything(english) and "curso" not in everything(spanish)
 
 
+@pytest.mark.parametrize(
+    ("line", "lang", "reads"),
+    [
+        ("Built a simulator", "en", True),
+        ("Co-founded a club", "en", True),
+        ("Successfully led five people", "en", True),
+        ("Re-wrote the parser", "en", True),
+        ("Was in charge of the budget", "en", True),
+        ("Responsible for the budget", "en", False),
+        ("Leading a team of five", "en", False),
+        ("Development of a website", "en", False),
+        ("Automaticé el informe", "es", True),
+        ("Me encargué de los pagos", "es", True),
+        ("Hice la web", "es", True),
+        ("Coordino un equipo de cinco", "es", True),
+        ("Desarrollo de una web", "es", False),
+        ("Gestión de proveedores", "es", False),
+        ("Apoyo a ventas", "es", False),
+        ("3D", "es", False),
+    ],
+)
+def test_a_line_has_to_say_what_you_did(line, lang, reads):
+    assert letters._says_what_you_did(line, lang) is reads
+
+
+def test_letter_warns_of_a_line_that_breaks_its_sentence(profile, quant_job):
+    profile = copy.deepcopy(profile)
+    profile.experience[0].bullets = [{"en": "Responsible for the Python code of the lap simulator"}]
+    letter = render_letter(tailor(profile, quant_job, today=TODAY))
+    assert "I responsible for the Python code" in letter.body
+    assert any('does not read well at "responsible for the Python' in w for w in letter.warnings)
+
+
 def test_spanish_letter_and_cv_write_as_in_spanish(profile, spanish_job, tmp_path):
     letter = everything(tailor(profile, spanish_job, "es", today=TODAY))
     assert "en la Universidad Politécnica de Madrid" in letter
@@ -295,12 +328,12 @@ def test_cv_keeps_every_letter_of_a_name_and_the_signs(profile, quant_job, tmp_p
     profile = copy.deepcopy(profile)
     profile.personal.full_name = "Paweł Đorđević Yıldız"
     profile.experience[0].bullets = [
-        {"en": "From 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα"}
+        {"en": "Went from 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα"}
     ]
     result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
     text = cv_text(result.files["cv"])
     assert "Paweł Đorđević Yıldız" in text
-    assert "From 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα" in text
+    assert "Went from 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα" in text
     assert "warnings" not in result.files
 
 

@@ -63,7 +63,8 @@ experience: []
   #   location: "Madrid, Spain"   # or "Remote"
   #   start: "2025-06"
   #   end: "2025-09"              # or "present"
-  #   bullets:                    # facts only; numbers only if you measured them
+  #   bullets:                    # facts only; numbers only if you measured them. Start with what
+  #                               # you did (Built, Led / Desarrollé, Coordiné): letters say "I ..."
   #     - en: "Built ... that reduced ... by 15% (measured over 3 months)"
   #       es: "Desarrollé ... que redujo ... un 15% (medido durante 3 meses)"
   #   skills: [Python, SQL]       # tags used to match offers
@@ -75,7 +76,7 @@ projects: []
   #   description:
   #     en: "One line on what it is"
   #   bullets:
-  #     - en: "What you did, concretely"
+  #     - en: "Trained ... that ..."   # what you did, concretely
   #   skills: [Python, PyTorch]
 
 # Languages with your REAL level. `level` uses the CEFR scale (A1..C2, or
