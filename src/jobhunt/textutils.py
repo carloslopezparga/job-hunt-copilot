@@ -147,6 +147,21 @@ _STAGE = re.compile(
 REMOTE_TERMS = ["remote", "remoto", "teletrabajo", "work from home", "fully distributed"]
 
 
+# "(m/w/d)", "(x/f/m)", "(H/F)", "(all genders)": the notice that anyone can apply
+_FOR_ANYONE = re.compile(
+    r"\s*[(\[]\s*(?:[mfwvhdxn*](?:\s*[/|,]\s*[mfwvhdxn*]){1,3}|(?:all|alle|any)\s+genders?|gn)\s*[)\]]"
+    r"|\s*(?:[-–—|,]\s*)?(?<![\w/])[mfwh]/[mfwh](?:/[dxn*])?(?![\w/])",
+    re.I,
+)
+
+
+def title_to_say(title: str) -> str:
+    """A job title as a person writes it in a letter, without the notice that anyone can apply."""
+    said = re.sub(r"\s+", " ", _FOR_ANYONE.sub("", title))
+    said = re.sub(r"([(\[]) | (?=[)\],])", r"\1", said)  # "( Global Customers)", "Analyst , Risk"
+    return said.strip(" -–—|,") or title
+
+
 def looks_like_internship(*texts: str) -> bool:
     return any(contains_term(t, term) for t in texts if t for term in INTERNSHIP_TERMS)
 

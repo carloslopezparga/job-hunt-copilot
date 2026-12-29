@@ -1,8 +1,8 @@
 Estimado equipo de selección de Paylane:
 
-Me dirijo a ustedes para presentar mi candidatura al puesto de Prácticas Strategy & Operations en Paylane. Actualmente curso el Grado en Ingeniería en Tecnologías Industriales en Universidad Politécnica de Madrid — ETSII, con graduación prevista en 2027, con una nota media de 8.1/10.
+Me dirijo a ustedes para presentar mi candidatura al puesto de Prácticas Strategy & Operations en Paylane. Actualmente curso el Grado en Ingeniería en Tecnologías Industriales en la Universidad Politécnica de Madrid — ETSII, con graduación prevista en 2027 y una nota media de 8,1/10.
 
-Como Data & Simulation Engineer en UPM Motorsport (Formula Student team), desarrollé un simulador de tiempo por vuelta en Python que el equipo usa para comparar relaciones de cambio antes de los test. Además, automaticé la limpieza de telemetría con pandas, reduciendo el análisis post-test de dos días a medio día. Anteriormente, como Mathematics & Physics Tutor (part-time) en Academia Ejemplo, impartí clases semanales de cálculo y mecánica a 12 alumnos de bachillerato. En mi proyecto «Demand forecasting with gradient boosting», entrené modelos LightGBM y LSTM en PyTorch; LightGBM obtuvo el menor error de validación.
+Como Data & Simulation Engineer en UPM Motorsport (Formula Student team), desarrollé un simulador de tiempo por vuelta en Python que el equipo usa para comparar relaciones de cambio antes de los test. Además, automaticé la limpieza de telemetría con pandas, reduciendo el análisis post-test de dos días a medio día. Anteriormente, como Mathematics & Physics Tutor (part-time) en la Academia Ejemplo, impartí clases semanales de cálculo y mecánica a 12 alumnos de bachillerato. En mi proyecto «Demand forecasting with gradient boosting», entrené modelos LightGBM y LSTM en PyTorch; LightGBM obtuvo el menor error de validación.
 
 Este puesto requiere competencias que figuran en mi CV, como SQL y Excel. Hablo español (nativo), inglés (C1, Cambridge C1 Advanced (2022)) y francés (B1). Entre mis logros: Finalista, Datathon ETSII 2025 (equipo de 4).
 

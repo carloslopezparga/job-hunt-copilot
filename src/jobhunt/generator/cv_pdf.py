@@ -44,9 +44,11 @@ from jobhunt.generator.tailoring import (
     TailoredItem,
     TailoredProfile,
     date_range,
+    grade_in,
     language_name,
 )
 from jobhunt.profile import localize
+from jobhunt.textutils import title_to_say
 
 FONTS = Path(__file__).with_name("fonts")
 ACCENT = colors.HexColor("#1F3A5F")
@@ -260,7 +262,9 @@ def build_cv_story(tp: TailoredProfile, width: float, tight: bool = False) -> li
             right += f" ({h['expected']})"
         flow: list = [_row(f"{_safe(degree)} — {_safe(edu.institution)}", right, s, width)]
         if edu.grade:
-            flow.append(Paragraph(f"{h['grade']}: {_safe(edu.grade)}", s["body"]))
+            flow.append(
+                Paragraph(f"{h['grade']}: {_safe(grade_in(edu.grade, tp.lang))}", s["body"])
+            )
         for item in edu.highlights:
             flow.append(
                 Paragraph(
@@ -315,7 +319,7 @@ def _draw(tp: TailoredProfile, tight: bool = False) -> tuple[bytes, int]:
         bottomMargin=top,
         title=f"CV — {tp.full_name}",
         author=tp.full_name,
-        subject=f"{tp.job.title} at {tp.job.company}",
+        subject=f"{title_to_say(tp.job.title)} at {tp.job.company}",
         lang=tp.lang,
     )
     frame_padding = 12  # SimpleDocTemplate frames have 6pt padding on each side

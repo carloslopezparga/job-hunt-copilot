@@ -30,6 +30,7 @@ from jobhunt.generator.tailoring import format_month, lower_first, tailor
 from jobhunt.profile import load_profile
 from jobhunt.scoring import rank
 from jobhunt.sources import FixtureFetcher, discover, load_companies
+from jobhunt.textutils import title_to_say
 
 TODAY = dt.date(2026, 10, 7)
 TEMPLATES = Path(__file__).resolve().parent.parent / "src/jobhunt/generator/templates"
@@ -76,7 +77,7 @@ def test_tailor_ranks_relevant_content(profile, quant_job):
     assert not set(tp.skills_highlighted) & set(tp.skills_other)
     assert tp.summary.startswith("Third-year Industrial Engineering student")  # sector summary
     assert tp.window and tp.window.label.startswith("Summer")
-    assert tp.top_experience.organization.startswith("UPM Motorsport")
+    assert tp.experience_to_tell[0].organization.startswith("UPM Motorsport")
 
 
 def test_tailor_only_uses_profile_bullets(profile, quant_job):
@@ -145,6 +146,84 @@ def test_thin_profile_warns_instead_of_padding(profile, quant_job):
     letter = render_letter(tailor(thin, quant_job, "en", today=TODAY))
     assert letter.words < LETTER_MIN_WORDS
     assert "not contain enough relevant material" in letter.warnings[0]
+
+
+def everything(tp) -> str:
+    """The letter with all its optional sentences, whatever its length."""
+    template = letters._env.get_template(f"cover_letter.{tp.lang}.j2")
+    return letters._clean(template.render(**letters.letter_context(tp)))
+
+
+def asking_for(job, text: str, **changes):
+    return dataclasses.replace(job, title="Analyst Intern", description=text, **changes)
+
+
+def test_letter_tells_the_latest_experience_unless_another_says_clearly_more(profile, quant_job):
+    # Every posting asks for communication: it is no reason to talk about the lessons.
+    tp = tailor(profile, asking_for(quant_job, "Python and communication skills"), today=TODAY)
+    assert "As Data & Simulation Engineer at UPM Motorsport" in render_letter(tp).body
+    tp = tailor(profile, asking_for(quant_job, "Teach mathematics to pupils"), today=TODAY)
+    assert "As Mathematics & Physics Tutor (part-time) at Academia Ejemplo" in everything(tp)
+
+
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_letter_says_previously_only_of_what_came_before(profile, quant_job, lang):
+    before = {"en": "Previously, as", "es": "Anteriormente, como"}[lang]
+    also = {"en": "And as", "es": "Y como"}[lang]
+    latest = tailor(profile, asking_for(quant_job, "Python"), lang, today=TODAY)
+    assert f"{before} Mathematics & Physics Tutor" in everything(latest)
+    older = tailor(profile, asking_for(quant_job, "Teach mathematics"), lang, today=TODAY)
+    assert f"{also} Data & Simulation Engineer" in everything(older)
+    assert before not in everything(older)
+
+
+def test_letter_never_offers_a_date_that_has_passed(profile, quant_job):
+    job = asking_for(quant_job, "Python", workplace_type="remote")
+    in_time = everything(tailor(profile, job, today=dt.date(2026, 9, 1)))
+    assert "available from October 2026 to May 2027, working remotely" in in_time
+    started = everything(tailor(profile, job, today=dt.date(2026, 12, 29)))
+    assert "I am available now, until May 2027, working remotely" in started
+    spanish = everything(tailor(profile, job, "es", today=dt.date(2026, 12, 29)))
+    assert "Estoy disponible desde ahora y hasta mayo de 2027, en remoto" in spanish
+
+
+def test_letter_of_someone_who_has_finished(profile, quant_job):
+    profile = copy.deepcopy(profile)
+    profile.education[0].expected = False
+    profile.education[0].end = "2026-06"
+    english = tailor(profile, quant_job, "en", today=TODAY)
+    assert "I hold a BSc in Industrial Technology Engineering from" in everything(english)
+    assert "graduate from ETSII-UPM" in render_linkedin_note(english)[0]
+    spanish = tailor(profile, quant_job, "es", today=TODAY)
+    assert "Tengo el Grado en Ingeniería en Tecnologías Industriales por la Uni" in everything(
+        spanish
+    )
+    assert "studying" not in everything(english) and "curso" not in everything(spanish)
+
+
+def test_spanish_letter_and_cv_write_as_in_spanish(profile, spanish_job, tmp_path):
+    letter = everything(tailor(profile, spanish_job, "es", today=TODAY))
+    assert "en la Universidad Politécnica de Madrid" in letter
+    assert "con graduación prevista en 2027 y una nota media de 8,1/10" in letter
+    result = prepare_application(spanish_job, profile, tmp_path, today=TODAY)
+    assert "Nota media: 8,1/10" in cv_text(result.files["cv"])
+
+
+@pytest.mark.parametrize(
+    ("title", "said"),
+    [
+        ("Data Science Intern (m/w/d)", "Data Science Intern"),
+        ("Working Student (all genders) - Berlin", "Working Student - Berlin"),
+        ("Alternance Data Analyst - H/F", "Alternance Data Analyst"),
+        ("Strategic Account Executive, m/f/d", "Strategic Account Executive"),
+        ("Architect ( Global Customers)", "Architect (Global Customers)"),
+        ("Software Engineer Intern (BS/MS), AI/ML", "Software Engineer Intern (BS/MS), AI/ML"),
+        ("Quant Researcher (M1/M2 Intern)", "Quant Researcher (M1/M2 Intern)"),
+        ("(m/w/d)", "(m/w/d)"),
+    ],
+)
+def test_titles_are_said_as_a_person_says_them(title, said):
+    assert title_to_say(title) == said
 
 
 @pytest.mark.parametrize("lang", ["en", "es"])

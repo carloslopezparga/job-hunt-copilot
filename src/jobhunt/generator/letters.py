@@ -14,14 +14,17 @@ from dataclasses import dataclass, field
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 
 from jobhunt.generator.tailoring import (
+    TailoredItem,
     TailoredProfile,
     format_long_month,
+    grade_in,
     human_join,
     language_name,
     lower_first,
+    place_in,
 )
 from jobhunt.profile import localize
-from jobhunt.textutils import word_count
+from jobhunt.textutils import title_to_say, word_count
 
 LETTER_MIN_WORDS = 150
 LETTER_MAX_WORDS = 200
@@ -77,6 +80,11 @@ def _language_phrase(tp: TailoredProfile) -> str:
     return human_join(parts, tp.lang)
 
 
+def _came_before(other: TailoredItem, told: TailoredItem) -> bool:
+    """Whether a letter that has told one experience can say that the other was "previously"."""
+    return bool(other.start and told.start) and other.start < told.start
+
+
 def letter_context(tp: TailoredProfile) -> dict:
     lang = tp.lang
     protected = {s.lower() for s in [*tp.skills_highlighted, *tp.skills_other, *tp.keywords]}
@@ -85,8 +93,7 @@ def letter_context(tp: TailoredProfile) -> dict:
     if edu.end and re.fullmatch(r"\d{4}-\d{2}", edu.end):
         grad = edu.end[:4]
     # Letters never mix languages: sentences without a translation are left out.
-    ranked_exp = sorted(tp.experience, key=lambda i: i.relevance, reverse=True)
-    usable_exp = [e for e in ranked_exp if e.translated_bullets()]
+    usable_exp = [e for e in tp.experience_to_tell if e.translated_bullets()]
     exp = usable_exp[0] if usable_exp else None
     others = usable_exp[1:]
     usable_projects = [p for p in tp.projects if p.translated_bullets()]
@@ -95,13 +102,17 @@ def letter_context(tp: TailoredProfile) -> dict:
     return {
         "level": MAX_LEVEL,
         "job": tp.job,
+        "title": title_to_say(tp.job.title),
         "degree": localize(edu.degree, lang),
         "institution": edu.institution,
+        "place": lambda name: place_in(name, lang),
+        "graduated": tp.graduated,
         "grad": grad,
-        "grade": edu.grade,
+        "grade": grade_in(edu.grade, lang),
         "exp": exp,
         "exp_bullets": [_sentence(b, protected) for b in (exp.translated_bullets() if exp else [])],
         "other_exp": others[0] if others else None,
+        "previously": bool(others) and _came_before(others[0], exp),
         "other_exp_bullet": (
             _sentence(others[0].translated_bullets()[0], protected) if others else ""
         ),
@@ -116,6 +127,7 @@ def letter_context(tp: TailoredProfile) -> dict:
         ),
         "motivation": tp.motivation if tp.motivation_translated else "",
         "window": tp.window,
+        "window_open": bool(tp.window) and tp.window.start <= tp.today,
         "window_start": format_long_month(tp.window.start, lang) if tp.window else "",
         "window_end": format_long_month(tp.window.end, lang) if tp.window else "",
     }
@@ -156,10 +168,10 @@ def render_linkedin_note(tp: TailoredProfile) -> tuple[str, list[str]]:
     lang = tp.lang
     edu = tp.education[0]
     field_name = localize(edu.field_of_study, lang) or localize(edu.degree, lang)
-    exp = tp.top_experience
+    exp = next(iter(tp.experience_to_tell), None)
     if exp:
         highlight = (
-            f"experiencia relevante: {exp.title} en {exp.organization}"
+            f"experiencia relevante: {exp.title} en {place_in(exp.organization, lang)}"
             if lang == "es"
             else f"relevant experience: {exp.title} at {exp.organization}"
         )
@@ -167,10 +179,12 @@ def render_linkedin_note(tp: TailoredProfile) -> tuple[str, list[str]]:
         highlight = ""
     context = {
         "job": tp.job,
+        "title": title_to_say(tp.job.title),
+        "graduated": tp.graduated,
         "first_name": tp.first_name,
         "field": field_name,
         "field_article": "an" if field_name[:1].lower() in "aeiou" else "a",
-        "school": edu.short_name or edu.institution,
+        "school": place_in(edu.short_name or edu.institution, lang),
         "highlight": highlight,
     }
     template = _env.get_template(f"linkedin_note.{lang}.j2")
