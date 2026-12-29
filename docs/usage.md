@@ -63,7 +63,8 @@ One of yours with the board of a shared one takes its place: with another sector
 `jobhunt check-boards --file companies.mine.yaml` tells which ones work.
 
 When a company leaves the list, its postings leave the shortlist that day; if its board fails,
-after a week without seeing them. What you prepared or sent stays in `jobhunt status`.
+after a week without seeing them. What you prepared or sent stays in `jobhunt status`; what you
+never touched is forgotten three months after it left its board, so the file stops growing.
 
 `companies.candidates.yaml` is the staging area for new employers of the shared list: put the
 public board URL in `notes`, verify the entry against the live API and append only the ones that

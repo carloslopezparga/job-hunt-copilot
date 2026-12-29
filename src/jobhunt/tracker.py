@@ -7,7 +7,8 @@ follow-up reminder ``FOLLOWUP_DAYS`` later. The tracker only records what the
 user did; it never contacts anyone.
 
 A posting that its board no longer lists is kept, with the day it was missed
-(``gone_at``): it stops being an option, and what you did with it stays.
+(``gone_at``): it stops being an option, and what you did with it stays. If you
+did nothing with it, it is forgotten when its season is over (``forget``).
 """
 
 from __future__ import annotations
@@ -401,6 +402,18 @@ class Tracker:
             )
         return cur.rowcount if unread else 0
 
+    def forget(self) -> int:
+        """Drop the postings that left their board a season ago and that nobody touched. There are
+        thousands of new ones a month: without this the file would never stop growing."""
+        season = (self.clock() - dt.timedelta(days=SAME_SEASON_DAYS)).isoformat()
+        with self.conn:
+            cur = self.conn.execute(
+                "DELETE FROM jobs WHERE gone_at<? AND status='new' AND notes=''"
+                " AND prepared_dir IS NULL",
+                (season,),
+            )
+        return cur.rowcount
+
     def get(self, job_id: int) -> JobRecord:
         row = self.conn.execute("SELECT * FROM jobs WHERE id = ?", (job_id,)).fetchone()
         if row is None:
@@ -449,6 +462,12 @@ class Tracker:
             self.conn.execute("SELECT 1 FROM jobs WHERE score IS NOT NULL LIMIT 1").fetchone()
             is not None
         )
+
+    def score_when_back(self) -> None:
+        """The postings that are gone have a score by other rules, or for another profile: if
+        their board lists them again, they are scored again."""
+        with self.conn:
+            self.conn.execute("UPDATE jobs SET scored_at=NULL WHERE gone_at IS NOT NULL")
 
     def set_score(self, job_id: int, score: int, explanation: str) -> None:
         self.set_scores([(job_id, score, explanation)])

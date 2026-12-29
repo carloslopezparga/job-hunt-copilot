@@ -249,6 +249,34 @@ def test_offers_that_nobody_looks_after_any_more_leave_the_list(tmp_path, fixtur
         assert listed(t)["Paylane"] == 3
 
 
+def test_what_is_gone_is_not_scored_until_it_comes_back(tmp_path, root, profile):
+    board, companies = Boards(), [Company("Co", "lever", "co", "fintech")]
+    clock = [TODAY]
+    board.put(1)
+    board.put(2, description="Fluent Italian required.")
+    speaks = edited_profile(
+        root, lambda d: d["languages"].append({"language": "Italian", "level": "C1"})
+    )
+    with Tracker(tmp_path / "t.db", clock=lambda: clock[0]) as t:
+
+        def day(who):
+            clock[0] += dt.timedelta(days=1)
+            discover_tracked(t, companies, board)
+            run = score_tracked(t, who, clock[0])
+            return run.scored, {r.job.external_id: r.score for r in t.jobs()}
+
+        scored, first = day(profile)
+        assert scored == 2 and first["2"] <= 40
+        away = board.postings.pop()
+        assert day(profile) == (0, first)
+        scored, scores = day(speaks)  # another profile: only the one that is there
+        assert scored == 1 and scores["2"] == first["2"]
+        assert day(speaks)[0] == 0
+        board.postings.append(away)
+        scored, scores = day(speaks)
+        assert scored == 1 and scores["2"] > 60  # back, and with the languages of now
+
+
 def test_a_board_that_fails_is_believed_after_a_week(tmp_path):
     class Down(Boards):
         def get_json(self, url, *, key):
