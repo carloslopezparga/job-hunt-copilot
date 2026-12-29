@@ -52,7 +52,14 @@ from jobhunt.profile import SECTORS, Profile, ProfileError, load_profile
 from jobhunt.report import DEFAULT_LIMIT, write_report
 from jobhunt.scoring import assess_location
 from jobhunt.shortlist import render_markdown, write_markdown
-from jobhunt.sources import FixtureFetcher, HttpFetcher, load_companies, read_boards
+from jobhunt.sources import (
+    FixtureFetcher,
+    HttpFetcher,
+    follow,
+    load_companies,
+    own_list,
+    read_boards,
+)
 from jobhunt.sources.check import check_answer, look_elsewhere, qualifies, yaml_line
 from jobhunt.sources.check import promote as promote_companies
 from jobhunt.tracker import STATUSES, JobRecord, Tracker, TrackerError, normalize_status
@@ -201,7 +208,8 @@ def discover_cmd(
         typer.Option(help="Read <source>_<slug>.json files from this folder (offline mode)."),
     ] = None,
 ) -> None:
-    """Fetch the public Greenhouse/Lever/Ashby boards listed in companies.yaml."""
+    """Fetch the public Greenhouse/Lever/Ashby boards listed in companies.yaml, and in
+    companies.mine.yaml if you have one."""
     with _tracker(ctx) as tracker:
         _discover_into(ctx, tracker, company, fixtures, verbose=True)
     console.print("Next: [bold]jobhunt score[/bold]")
@@ -216,10 +224,14 @@ def _discover_into(
 ) -> None:
     settings = _settings(ctx)
     try:
-        companies = load_companies(settings.companies)
+        following = follow(settings.companies)
     except (OSError, ValueError) as exc:
         err.print(f"[red]Cannot load companies:[/red] {exc}")
         raise typer.Exit(1) from exc
+    companies = following.companies
+    for name in following.nobody:
+        console.print(f"  [yellow]![/yellow] {own_list(settings.companies).name} leaves out "
+                      f"\"{name}\", and no company is called that.")  # fmt: skip
     if company:
         wanted = {c.lower() for c in company}
         companies = [c for c in companies if c.name.lower() in wanted or c.slug in wanted]
@@ -228,9 +240,17 @@ def _discover_into(
             raise typer.Exit(1)
 
     fetcher = FixtureFetcher(fixtures) if fixtures else HttpFetcher()
-    console.print(f"Fetching {len(companies)} boards{' (offline)' if fixtures else ''}…")
+    notes = [
+        f"{following.own} of yours" if following.own and not company else "",
+        f"{following.left_out} left out" if following.left_out and not company else "",
+        "offline" if fixtures else "",
+    ]
+    said = f" ({', '.join(filter(None, notes))})" if any(notes) else ""
+    console.print(f"Fetching {len(companies)} board{'' if len(companies) == 1 else 's'}{said}…")
     with _counting("boards", len(companies)) as tell:
-        summary = discover_tracked(tracker, companies, fetcher, lambda c: tell(c.name))
+        summary = discover_tracked(
+            tracker, companies, fetcher, lambda c: tell(c.name), whole_list=not company
+        )
 
     if verbose:
         for name, count in sorted(summary.boards_ok.items()):
@@ -294,7 +314,7 @@ def check_boards(
     are in Spain or elsewhere in the EU. With --promote, add only boards that pass."""
     path = file or _settings(ctx).companies
     try:
-        companies = load_companies(path)
+        companies = load_companies(path) if file else follow(path).companies
     except (OSError, ValueError) as exc:
         err.print(f"[red]Cannot load companies:[/red] {exc}")
         raise typer.Exit(1) from exc
@@ -331,7 +351,8 @@ def check_boards(
     if found:
         console.print(
             f"\n{len(found)} of the {len(lost)} that are gone or empty have a namesake at another "
-            f"provider. If it is the same company, this is its new line in {path}:"
+            f"provider. If it is the same company, this is its new line in {path}"
+            + (f", or in {own_list(path).name} if it is yours:" if own_list(path).exists() else ":")
         )
         for chk in found:
             console.print(yaml_line(chk), markup=False, highlight=False, soft_wrap=True)

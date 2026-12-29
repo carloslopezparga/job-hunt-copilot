@@ -43,9 +43,31 @@ other providers and gives you their new line.
 `companies.yaml` lists the employers that are read on every run (ATS, board slug, sector). It holds **154 boards**, every one verified against the live APIs
 (startups and scale-ups based in Madrid/Barcelona, fintech, quant/trading, consulting, AI).
 On 29 December 2026 they had 17,870 postings, and the first run took a little under two minutes.
-`companies.candidates.yaml` is the staging area for new employers: put the public board URL
-in `notes`, verify the entry against the live API and append only the ones that work and have
-postings an EU citizen can take without a visa:
+
+**Your own companies** go in `companies.mine.yaml`, next to it. Git ignores that file, so updating
+the project never touches it:
+
+```yaml
+companies:
+  - name: Acme
+    ats: ashby
+    slug: acme
+    sector: fintech
+
+# shared ones you do not want:
+# their name or their slug
+skip: [Stripe, datadog]
+```
+
+One of yours with the board of a shared one takes its place: with another sector, for example.
+`jobhunt check-boards --file companies.mine.yaml` tells which ones work.
+
+When a company leaves the list, its postings leave the shortlist that day; if its board fails,
+after a week without seeing them. What you prepared or sent stays in `jobhunt status`.
+
+`companies.candidates.yaml` is the staging area for new employers of the shared list: put the
+public board URL in `notes`, verify the entry against the live API and append only the ones that
+work and have postings an EU citizen can take without a visa:
 
 ```bash
 jobhunt check-boards \

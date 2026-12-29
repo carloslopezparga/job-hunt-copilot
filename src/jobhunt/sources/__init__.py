@@ -7,6 +7,7 @@ from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Any
 from urllib.parse import urlsplit
 
 import yaml
@@ -34,20 +35,39 @@ __all__ = [
     "DiscoveryResult",
     "Fetcher",
     "FixtureFetcher",
+    "Following",
     "GreenhouseSource",
     "HttpFetcher",
     "JobSource",
     "LeverSource",
     "SourceError",
     "discover",
+    "follow",
     "load_companies",
+    "own_list",
     "read_boards",
 ]
 
 
+def _read(path: Path) -> Any:
+    try:
+        return yaml.safe_load(path.read_text(encoding="utf-8")) or {}
+    except yaml.YAMLError as exc:
+        raise ValueError(f"{path} is not valid YAML: {exc}") from exc
+    except UnicodeDecodeError as exc:
+        raise ValueError(
+            f"{path} is not in UTF-8. Save it again with that encoding "
+            "(in Notepad: Save as, Encoding)."
+        ) from exc
+
+
 def load_companies(path: str | Path) -> list[Company]:
-    data = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
-    entries = data.get("companies", data) if isinstance(data, dict) else data
+    """The companies of one file."""
+    data = _read(Path(path))
+    return _companies(data.get("companies", data) if isinstance(data, dict) else data, path)
+
+
+def _companies(entries: Any, path: str | Path) -> list[Company]:
     if not isinstance(entries, list):
         raise ValueError(f"{path}: expected a 'companies' list")
     companies: list[Company] = []
@@ -69,6 +89,45 @@ def load_companies(path: str | Path) -> list[Company]:
             raise ValueError(f"{path}: {company.name}: unknown sector '{company.sector}'")
         companies.append(company)
     return companies
+
+
+@dataclass
+class Following:
+    """The companies that are read: the shared list, plus yours, minus the ones you leave out."""
+
+    companies: list[Company]
+    own: int = 0
+    left_out: int = 0
+    nobody: list[str] = field(default_factory=list)  # left out by a name that no company has
+
+
+def own_list(path: str | Path) -> Path:
+    """Your companies, next to the shared list. Git ignores it, so updating never touches it."""
+    path = Path(path)
+    return path.with_name(f"{path.stem}.mine{path.suffix}")
+
+
+def follow(path: str | Path) -> Following:
+    """The shared list with your own over it: ``companies`` of yours, and ``skip``, with the names
+    or slugs of the shared ones that you do not want."""
+    shared, mine = load_companies(path), own_list(path)
+    if not mine.exists():
+        return Following(shared)
+    data = _read(mine)
+    if not isinstance(data, dict) or not isinstance(data.get("skip") or [], list):
+        raise ValueError(f"{mine}: expected a 'companies' list, a 'skip' list or both")
+    own = _companies(data.get("companies") or [], mine)
+    skip = [str(name) for name in data.get("skip") or []]
+    out = {name.lower() for name in skip}
+    kept = [c for c in shared if not out & {c.name.lower(), c.slug.lower()}]
+    known = {name.lower() for c in shared for name in (c.name, c.slug)}
+    boards = {(c.ats, c.slug.lower()): c for c in [*kept, *own]}  # yours wins: another sector, say
+    return Following(
+        list(boards.values()),
+        own=len(own),
+        left_out=len(shared) - len(kept),
+        nobody=[name for name in skip if name.lower() not in known],
+    )
 
 
 @dataclass

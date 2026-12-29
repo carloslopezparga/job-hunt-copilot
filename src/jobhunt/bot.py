@@ -37,7 +37,7 @@ from jobhunt.pipeline import (
 )
 from jobhunt.profile import Profile, ProfileError, load_profile
 from jobhunt.scoring import assess_location
-from jobhunt.sources import Fetcher, HttpFetcher, load_companies
+from jobhunt.sources import Fetcher, HttpFetcher, follow
 from jobhunt.textutils import fold
 from jobhunt.tracker import JobRecord, Tracker, TrackerError
 
@@ -391,7 +391,7 @@ class Bot:
 
     def run_search(self, profile: Profile) -> SearchReport:
         """discover + score, then collect the offers that are new since the last digest."""
-        companies: list[Company] = load_companies(self.cfg.companies)
+        companies: list[Company] = follow(self.cfg.companies).companies
         with self._tracker() as tracker:
             previous = tracker.get_meta(DIGEST_KEY)
             summary = discover_tracked(tracker, companies, self.make_fetcher())
