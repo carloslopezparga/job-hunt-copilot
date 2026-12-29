@@ -172,7 +172,7 @@ Está en inglés.
 
 ## Licencia
 
-[MIT](LICENSE) © 2026 Carlos López Parga.
+[MIT](LICENSE) © 2026 Carlos López Parga. Las letras que van dentro del CV y del informe, Arimo y Chakra Petch, tienen la SIL Open Font License 1.1, que está al lado de cada una.
 
 ---
 

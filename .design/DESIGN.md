@@ -51,4 +51,6 @@ Contrast (WCAG 2), on the page and on `--raise`, whichever is lower:
 ## The CV, the letters and the notes
 
 They stay plain on purpose: a recruiter prints them, or a machine reads them. The letters and the LinkedIn notes are text files.
-The CV is one column, black on white, with one dark blue (`#1f3a5f`) for the name and the headings.
+The CV is one column, black on white, with one dark blue (`#1f3a5f`) for the name and the headings, and a grey that reads well
+(`#4a5a70`, 7 : 1) for dates and contact details. Its font is Arimo (SIL Open Font License 1.1), which has the measures of
+Helvetica and the letters of all of Europe, and it travels inside the PDF: the CV looks the same everywhere.

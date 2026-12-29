@@ -171,7 +171,7 @@ chat id: [docs/telegram-bot.md → Set it up](docs/telegram-bot.md#set-it-up).
 
 ## License
 
-[MIT](LICENSE) © 2026 Carlos López Parga.
+[MIT](LICENSE) © 2026 Carlos López Parga. The fonts inside the CV and the report, Arimo and Chakra Petch, are under the SIL Open Font License 1.1, which goes next to each one.
 
 ---
 

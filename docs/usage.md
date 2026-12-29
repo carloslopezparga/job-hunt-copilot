@@ -187,11 +187,11 @@ jobhunt prepare 12 --lang es
 
 Each job gets a folder like `output/0012-company-role/`:
 
-- `cv_en.pdf`: one-page CV, with your relevant bullets first within each role, the most relevant projects, job keywords in **bold** and matching skills listed first
+- `cv_en.pdf`: one-page CV, with your relevant bullets first within each role, the most relevant projects, job keywords in **bold** and matching skills listed first. If it does not fit, the bullets that matter least for that job stay out and `warnings.txt` lists them; no job of yours ever disappears. `preferences.cv_pages: 2` gives it two pages
 - `cover_letter_en.txt`: 150–200 words built from your degree, best-matching experience and project, skills, languages, sector motivation and availability window
 - `linkedin_note_en.txt`: ≤ 300-character connection note with a `[Name]` placeholder for you to fill in
 - `job.md`: the posting, its score, the link to apply **manually**, and a pre-send checklist
-- `warnings.txt`: missing translations, length issues, rejected LLM edits… (only if any)
+- `warnings.txt`: what the CV leaves out, missing translations, length issues, rejected LLM edits… (only if any)
 
 ### Optional LLM polishing
 

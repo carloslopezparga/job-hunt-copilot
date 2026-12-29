@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import dataclasses
 import datetime as dt
 from pathlib import Path
 from types import SimpleNamespace
@@ -16,7 +17,7 @@ from jobhunt.generator import (
     slugify,
     tailoring,
 )
-from jobhunt.generator.cv_pdf import highlight
+from jobhunt.generator.cv_pdf import highlight, render_cv_pdf
 from jobhunt.generator.letters import (
     LETTER_MAX_WORDS,
     LETTER_MIN_WORDS,
@@ -184,6 +185,113 @@ def test_prepare_application_writes_reviewable_files(profile, quant_job, tmp_pat
     assert quant_job.url in job_md
     assert "jobhunt status 7 applied" in job_md
     assert "warnings" not in result.files
+
+
+def cv_text(path: Path) -> str:
+    return "\n".join(page.extract_text() for page in PdfReader(path).pages)
+
+
+def fuller(profile, jobs: int, bullets: int):
+    """The example's candidate with a longer life: bullets of two lines, each with its number."""
+    profile = copy.deepcopy(profile)
+    line = (
+        "Automated the report number {} of the team, which took a person half a day every week and "
+    )
+    line += "now takes two minutes of review, with a note to the five people who read it on Mondays"
+    first = profile.experience[0]
+    profile.experience = [
+        dataclasses.replace(
+            first,
+            role=f"Analyst {n}",
+            start=f"{2026 - n}-01",
+            end=f"{2026 - n}-12",
+            bullets=[{"en": line.format(f"{n}.{b}")} for b in range(bullets)],
+        )
+        for n in range(jobs)
+    ]
+    return profile
+
+
+def test_cv_keeps_every_letter_of_a_name_and_the_signs(profile, quant_job, tmp_path):
+    profile = copy.deepcopy(profile)
+    profile.personal.full_name = "Paweł Đorđević Yıldız"
+    profile.experience[0].bullets = [
+        {"en": "From 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα"}
+    ]
+    result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
+    text = cv_text(result.files["cv"])
+    assert "Paweł Đorđević Yıldız" in text
+    assert "From 3 h → 10 min, ≥ 95 % right, −12 % of CO₂ in Αθήνα" in text
+    assert "warnings" not in result.files
+
+
+def test_cv_leaves_out_what_its_font_cannot_draw_and_says_so(profile, quant_job, tmp_path):
+    profile = copy.deepcopy(profile)
+    profile.experience[0].bullets = [{"en": "Launched 🚀 the 𝗯𝗲𝘁𝗮 to ① team 👍🏽"}]
+    result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
+    assert "Launched the beta to 1 team" in cv_text(result.files["cv"])
+    assert result.warnings == ["CV: its font has no 🚀 👍, so they are left out"]
+
+
+def test_cv_addresses_are_short_and_open(profile, quant_job, tmp_path):
+    result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
+    text = cv_text(result.files["cv"])
+    assert "github.com/alex-example" in text and "https://" not in text
+    page = PdfReader(result.files["cv"]).pages[0]
+    links = [note.get_object()["/A"]["/URI"] for note in page["/Annots"]]
+    assert "mailto:alex.example@alumnos.upm.es" in links
+    assert "https://www.linkedin.com/in/alex-example" in links
+
+
+def test_cv_contact_details_never_end_a_line_with_a_dot(profile, quant_job, tmp_path):
+    profile = copy.deepcopy(profile)
+    profile.personal.website = "https://www.a-rather-long-address-of-a-portfolio.example.org/work/"
+    profile.personal.github = "alex-example"  # a user name is not an address: it stays as it is
+    text = cv_text(prepare_application(quant_job, profile, tmp_path, today=TODAY).files["cv"])
+    lines = [line.strip() for line in text.splitlines()]
+    assert lines[:3] == [
+        "Alex Example Martín",
+        "alex.example@alumnos.upm.es · +34 600 000 000 · Madrid, Spain",
+        "linkedin.com/in/alex-example · alex-example · "
+        "a-rather-long-address-of-a-portfolio.example.org/work",
+    ]
+
+
+@pytest.mark.parametrize(("jobs", "bullets"), [(2, 4), (4, 4), (6, 3)])
+def test_a_full_life_still_fits_one_page(profile, quant_job, tmp_path, jobs, bullets):
+    profile = fuller(profile, jobs, bullets)
+    result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
+    text = " ".join(cv_text(result.files["cv"]).split())
+    assert len(PdfReader(result.files["cv"]).pages) == 1
+    assert all(f"Analyst {n}" in text for n in range(jobs))  # no job disappears
+    gone = [w for w in result.warnings if w.startswith("  - ")]
+    for n in range(jobs):
+        for b in range(bullets):  # each bullet is in the CV or in the warnings, never lost
+            said = any(f"report number {n}.{b} " in w for w in gone)
+            assert (f"report number {n}.{b} " in text) != said
+
+
+def test_cutting_the_cv_leaves_the_letter_alone(profile, quant_job, tmp_path):
+    tp = tailor(fuller(profile, 5, 4), quant_job, "en", today=TODAY)
+    cv = render_cv_pdf(tp, tmp_path / "cv.pdf")
+    assert cv.pages == 1 and cv.left_out
+    assert [len(e.bullets) for e in tp.experience] == [4] * 5
+
+
+def test_cv_can_take_two_pages_if_you_say_so(profile, quant_job, tmp_path):
+    profile = fuller(profile, 5, 4)
+    profile.preferences.cv_pages = 2
+    result = prepare_application(quant_job, profile, tmp_path, today=TODAY)
+    assert len(PdfReader(result.files["cv"]).pages) == 2
+    assert "warnings" not in result.files
+
+
+def test_cv_that_cannot_fit_stays_whole_and_says_so(profile, quant_job, tmp_path):
+    result = prepare_application(quant_job, fuller(profile, 25, 2), tmp_path, today=TODAY)
+    pages = len(PdfReader(result.files["cv"]).pages)
+    assert pages > 1
+    assert result.warnings == [f"CV: it takes {pages} pages, and there is no way to fit one page"]
+    assert "report number 24.1 " in " ".join(cv_text(result.files["cv"]).split())
 
 
 def test_prepare_spanish_posting_defaults_to_spanish(profile, spanish_job, tmp_path):
