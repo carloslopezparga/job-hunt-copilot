@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-aPIX+jmfRIE9Fa6eFt8mDyZ1MYKuCWdUBeiNMAhzYh4='; script-src 'sha256-iAnLmsch0RniDXgN3vl7v1VpmaCf5rGYrnk3DiIpurw='; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-M18ut+HDzHwoFPe4TvtwYw37zA+yMg8vpLDx/aO27fM='; script-src 'sha256-iAnLmsch0RniDXgN3vl7v1VpmaCf5rGYrnk3DiIpurw='; font-src data:; img-src data:; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <title>Job shortlist, 7 Oct 2026</title>
@@ -134,6 +134,16 @@ details .copy{margin:.75rem 0 1.25rem}
   body:not(:has(article:target,article.on)) .empty{display:block;color:var(--soft)}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+/* High contrast (Windows) takes the backgrounds away: what is chosen gets a frame, and a dot that was full stays full. */
+@media (forced-colors:active){
+  .bin[aria-pressed=true],.offers a[aria-current]{outline:3px solid Highlight;outline-offset:-3px}
+  .dots i,.key i{border-color:CanvasText}
+  .dots i.ready,.key i.ready{background:CanvasText;forced-color-adjust:none}
+  .dots i.low,.key i.low{border-color:GrayText;opacity:1}
+  .column rect{stroke:CanvasText}
+  .column .ready{fill:CanvasText}
+  .column .low{stroke:GrayText;opacity:1}
+}
 @media print{.set,.back,.copy,.button{display:none!important}main{display:block}article{max-width:none}}</style>
 </head>
 <body>
