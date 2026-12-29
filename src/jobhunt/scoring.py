@@ -7,11 +7,11 @@ the weighted average scaled to 100. Weights come from ``profile.scoring.weights`
 
 from __future__ import annotations
 
-import calendar
 import datetime as dt
 import re
 from dataclasses import dataclass, field
 
+from jobhunt.dates import extract_periods, job_periods
 from jobhunt.languages import missing_languages
 from jobhunt.location import LocationAssessment, assess
 from jobhunt.models import Job
@@ -23,10 +23,11 @@ from jobhunt.textutils import (
     fold,
     looks_like_internship,
     normalize_key,
+    title_of_internship,
 )
 
 # Bump when scoring logic changes so stored scores are recomputed automatically.
-SCORING_VERSION = "4"
+SCORING_VERSION = "5"
 
 DEFAULT_WEIGHTS: dict[str, float] = {
     "role": 20,
@@ -82,94 +83,6 @@ class ScoreResult:
         return " · ".join(parts)
 
 
-# --------------------------------------------------------------------------- dates
-
-_MONTHS = {
-    **{fold(calendar.month_name[i]): i for i in range(1, 13)},
-    **{fold(calendar.month_abbr[i]): i for i in range(1, 13)},
-    "enero": 1,
-    "febrero": 2,
-    "marzo": 3,
-    "abril": 4,
-    "mayo": 5,
-    "junio": 6,
-    "julio": 7,
-    "agosto": 8,
-    "septiembre": 9,
-    "setiembre": 9,
-    "octubre": 10,
-    "noviembre": 11,
-    "diciembre": 12,
-}
-_MONTHS.pop("", None)
-_MONTHS.pop("may", None)  # avoid matching the verb "may"; "may 2027" is handled below
-_MONTH_RE = "|".join(sorted(map(re.escape, [*_MONTHS, "may"]), key=len, reverse=True))
-
-_SEASONS = {
-    "spring": (3, 5),
-    "primavera": (3, 5),
-    "summer": (6, 9),
-    "verano": (6, 9),
-    "fall": (9, 12),
-    "autumn": (9, 12),
-    "otono": (9, 12),
-    "winter": (1, 3),
-    "invierno": (1, 3),
-}
-_SEASON_RE = "|".join(_SEASONS)
-
-
-@dataclass(frozen=True)
-class Period:
-    start: dt.date
-    end: dt.date
-    label: str
-
-
-def _month_end(year: int, month: int) -> dt.date:
-    return dt.date(year, month, calendar.monthrange(year, month)[1])
-
-
-def extract_periods(text: str, today: dt.date) -> list[Period]:
-    """Find explicit time periods such as 'Summer 2027', 'June 2027', 'off-cycle 2027', 'ASAP'."""
-    t = fold(text)
-    periods: list[Period] = []
-
-    for m in re.finditer(rf"\b({_SEASON_RE})\s*(?:of\s+|de\s+|del\s+)?(20\d\d)\b", t):
-        start_m, end_m = _SEASONS[m.group(1)]
-        year = int(m.group(2))
-        periods.append(
-            Period(dt.date(year, start_m, 1), _month_end(year, end_m), f"{m.group(1)} {year}")
-        )
-
-    for m in re.finditer(rf"\b({_MONTH_RE})\.?\s*(?:de\s+|of\s+)?(20\d\d)\b", t):
-        month = 5 if m.group(1) == "may" else _MONTHS[m.group(1)]
-        year = int(m.group(2))
-        periods.append(
-            Period(dt.date(year, month, 1), _month_end(year, month), f"{m.group(1)} {year}")
-        )
-
-    for m in re.finditer(r"\boff[\s-]?cycle\s*(?:internship\s*)?(?:\(?\s*)?(20\d\d)\b", t):
-        year = int(m.group(1))
-        periods.append(Period(dt.date(year, 1, 1), dt.date(year, 12, 31), f"off-cycle {year}"))
-
-    if re.search(r"\b(asap|as soon as possible|immediate(ly)?|lo antes posible)\b", t):
-        periods.append(Period(today, today + dt.timedelta(days=60), "ASAP"))
-
-    if not periods:
-        # Fall back to a bare year (e.g. "Quant Intern 2027"), only near intern-ish words.
-        for m in re.finditer(r"\b(intern\w*|placement|graduate|class of)\D{0,20}(20\d\d)\b", t):
-            year = int(m.group(2))
-            periods.append(Period(dt.date(year, 1, 1), dt.date(year, 12, 31), str(year)))
-    return periods
-
-
-def _matching_windows(
-    periods: list[Period], windows: list[AvailabilityWindow]
-) -> list[AvailabilityWindow]:
-    return [w for w in windows if any(w.overlaps(p.start, p.end) for p in periods)]
-
-
 # ---------------------------------------------------------------------- components
 
 
@@ -198,22 +111,32 @@ NEW_GRAD_TERMS = [
     "new grad", "new graduate", "graduate", "entry level", "entry-level", "junior",
     "recien graduado", "recien titulado",
 ]  # fmt: skip
+# How an internship is hired in Spain: with an agreement between the company and the university.
+AGREEMENTS = [
+    "convenio de practicas", "convenio de cooperacion educativa", "convenio con la universidad",
+    "convenio con tu universidad", "convenio universitario", "contrato en practicas",
+]  # fmt: skip
 _YEARS_RE = re.compile(
     r"(\d{1,2})\s*\+?\s*(?:(?:-|to|a)\s*\d{1,2}\s*)?(?:years?|anos)\b[^.\n]{0,40}?"
     r"(?:experience|experiencia)"
 )
 
 
+MOST_YEARS_ASKED = (
+    12  # from there on it is the company telling its story: "with over 20 years of..."
+)
+
+
 def _min_years_required(text: str) -> int:
     years = [int(m.group(1)) for m in _YEARS_RE.finditer(fold(text))]
-    return max(years, default=0)
+    return max((y for y in years if y < MOST_YEARS_ASKED), default=0)
 
 
 def _contract(job: Job, profile: Profile) -> tuple[float, str, str | None]:
     """Returns (value, note, hard-cap reason). The offer is capped when the profile asks
     for an internship and the posting is a full-time, new-grad or otherwise permanent role."""
     wanted = set(profile.preferences.contract_types)
-    is_intern = job.employment_type == "internship" or looks_like_internship(job.title)
+    is_intern = job.employment_type == "internship" or title_of_internship(job.title)
     if is_intern:
         if "internship" in wanted:
             return 1.0, "internship ✓", None
@@ -230,7 +153,9 @@ def _contract(job: Job, profile: Profile) -> tuple[float, str, str | None]:
     if _min_years_required(job.description) >= 2:
         reason = "needs experience, internship wanted" if wants_internship else None
         return 0.05, "experience required ✗", reason
-    if wants_internship and looks_like_internship(head):
+    if wants_internship and (
+        looks_like_internship(head) or find_terms(job.description, AGREEMENTS)
+    ):
         return 0.5, "contract unclear (mentions internship)", None
     full_time = find_terms(head, ["full-time", "full time", "permanent"])
     reason = "no sign of an internship" if wants_internship else None
@@ -247,9 +172,7 @@ def best_window(
     """
     today = today or dt.date.today()
     windows = profile.preferences.availability
-    periods = [
-        p for p in extract_periods(f"{job.title}\n{job.description}", today) if p.end >= today
-    ]
+    periods = [p for p in job_periods(job, today) if p.end >= today]
     if periods:
         candidates = [w for w in windows if any(w.overlaps(p.start, p.end) for p in periods)]
     else:
@@ -263,7 +186,7 @@ def _dates(
 ) -> tuple[float, str, list[AvailabilityWindow], str | None]:
     """Returns (value, note, compatible availability windows, cap reason if stale)."""
     windows = profile.preferences.availability
-    periods = extract_periods(f"{job.title}\n{job.description}", today)
+    periods = job_periods(job, today)
     if not windows:
         return 0.5, "", windows, None
     if not periods:  # undated: could fit any window
@@ -271,7 +194,7 @@ def _dates(
     current = [p for p in periods if p.end >= today]
     if not current:
         stale = None
-        title_periods = extract_periods(job.title, today)
+        title_periods = extract_periods(job.title, today, title=True)
         if title_periods and all(p.end < today for p in title_periods):
             stale = f"{title_periods[0].label} already past"
         return 0.0, f"{periods[0].label} already past", [], stale

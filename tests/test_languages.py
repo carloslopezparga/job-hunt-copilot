@@ -11,7 +11,6 @@ from jobhunt.textutils import find_roles
     [
         ("Anti Financial Crime Analyst – Italian Fluent", ["Italian"]),
         ("Solutions Architect (Portuguese speaking)", ["Portuguese"]),
-        ("Sales Intern, French Market (6 months)", ["French"]),
         ("Event Producer (Turkish speaker)", ["Turkish"]),
         ("You are fluent in German and English", ["German", "English"]),
         ("Bilingual French/German", ["French", "German"]),
@@ -23,6 +22,17 @@ from jobhunt.textutils import find_roles
 )
 def test_requirements_are_detected(text, expected):
     assert required_languages(text) == expected
+
+
+def test_a_market_asks_for_its_language_only_in_the_title(profile):
+    assert required_languages("Sales Intern, French Market (6 months)", title=True) == ["French"]
+    assert required_languages("Account Executive - German speaking Market", title=True) == [
+        "German"
+    ]
+    company = "We are the leader in the German market. You will research the Italian energy market."
+    assert required_languages(company) == []
+    assert missing_languages("Data Intern", company, profile) == []
+    assert missing_languages("Data Intern", f"{company} Fluent German.", profile) == ["German"]
 
 
 @pytest.mark.parametrize(

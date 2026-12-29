@@ -98,11 +98,11 @@ scores are recomputed once, automatically — no `--rescore` needed.
 | Component | How it is judged |
 | --- | --- |
 | `role`<br>20 points | Your `preferences.roles` in the title (1.0) or only in the description (0.4). Matching is by word root, so "Software Engineering Intern" matches `software engineer` and "Data Science" matches `data scientist` |
-| `contract`<br>20 points | Internship detected from the ATS field or title (intern, off-cycle, summer analyst, prácticas, werkstudent…) |
+| `contract`<br>20 points | Internship detected from the ATS field or title (intern, off-cycle, summer analyst, prácticas, beca, werkstudent, stage…) |
 | `location`<br>20 points | Location level, see below |
 | `skills`<br>15 points | Your skills/tags found in the posting (5 matches = full marks) |
 | `sector`<br>10 points | Company sector (from `companies.yaml`) is in your `preferences.sectors` |
-| `dates`<br>10 points | "Summer 2027", "June 2027", "off-cycle 2027", "ASAP" (EN/ES)… matched against your availability windows |
+| `dates`<br>10 points | "Summer 2027", "2027 Summer", "June to August 2027", "off-cycle 2027", "Start ASAP" (EN/ES/FR/DE)… matched against your availability windows. The deadline, your graduation and the history of the company are other dates, and do not count |
 | `remote`<br>5 points | Remote jobs fit everything; on-site jobs only fit availability windows without `remote_only` |
 
 **Location levels.** `preferences.locations` has three lists (`preferred`, `acceptable`,
@@ -140,8 +140,8 @@ says why (`max 40: …`):
   roles, "new grad"/"graduate"/"junior" titles, postings asking 2+ years of experience, and
   postings with no sign of an internship at all are capped.
 - **Language.** If the posting *requires* a language your profile does not cover at B2 or
-  better ("Italian Fluent", "Portuguese speaking", "French Market", "fluent in German and
-  English", "dominio del italiano"…), it is capped. "… is a plus", "nice to have" and
+  better ("Italian Fluent", "Portuguese speaking", "fluent in German and English", "dominio
+  del italiano"…, or "French Market" in the title), it is capped. "… is a plus", "nice to have" and
   "se valora" are not requirements. A profile language still marked `TODO` is not held against
   the offer.
 
