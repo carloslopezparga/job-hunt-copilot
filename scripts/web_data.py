@@ -20,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
-from jobhunt import languages, scoring, textutils  # noqa: E402
+from jobhunt import dates, languages, scoring, textutils  # noqa: E402
 from jobhunt.models import Job  # noqa: E402
 from jobhunt.profile import load_profile  # noqa: E402
 
@@ -97,8 +97,8 @@ def rules() -> dict:
             "variants": textutils._ROLE_VARIANTS,
             "languages": languages.LANGUAGE_NAMES,
             "filler": sorted(languages._FILLER),
-            "months": scoring._MONTHS,
-            "seasons": scoring._SEASONS,
+            "months": dates._MONTHS,
+            "seasons": dates._SEASONS,
         },
     }
 

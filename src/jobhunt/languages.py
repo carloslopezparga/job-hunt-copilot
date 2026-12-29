@@ -1,8 +1,10 @@
 """Spot human-language requirements in postings ("Italian Fluent", "Portuguese speaking",
 "French Market") and compare them with the languages in the profile.
 
-A language is only a *requirement* when the text asks for it with a proficiency or market
-phrase and the sentence is not softened ("a plus", "nice to have", "valorable"...).
+A language is only a *requirement* when the text asks for it with a proficiency phrase and the
+sentence is not softened ("a plus", "nice to have", "valorable"...). A market asks for its
+language in the title ("Sales Intern, French Market"); in the description it is mostly where the
+company sells ("the leader in the German market").
 """
 
 from __future__ import annotations
@@ -44,10 +46,11 @@ _LANG = "(" + "|".join(sorted(map(re.escape, _CANONICAL), key=len, reverse=True)
 _LEVEL = (
     r"(?:fluent|fluency|native|mother tongue|bilingual|proficient|proficiency|"
     r"speaking|speaker|speakers|spoken|c1|c2|fluido|fluida|nativo|nativa|avanzado|avanzada|"
-    r"bilingue|market|markets|language skills?|written and spoken|business level)"
+    r"bilingue|language skills?|written and spoken|business level)"
 )
+_MARKET = re.compile(rf"(?<![\w]){_LANG}\W+(?:\w+\W+){{0,1}}(?:market|markets)(?![\w])")
 _PATTERNS = [
-    # "Italian fluent", "Portuguese speaking", "French Market", "French (native)"
+    # "Italian fluent", "Portuguese speaking", "French (native)"
     re.compile(rf"(?<![\w]){_LANG}\W+(?:\w+\W+){{0,1}}{_LEVEL}(?![\w])"),
     # "Italian-speaking", "French speaker"
     re.compile(rf"(?<![\w]){_LANG}[\s-]+(?:speaking|speaker|speakers|hablante)"),
@@ -75,13 +78,14 @@ _ORDER = ["a1", "a2", "b1", "b2", "c1", "c2", "native"]
 MIN_LEVEL = "b2"  # below this a language does not cover a requirement
 
 
-def required_languages(text: str) -> list[str]:
+def required_languages(text: str, *, title: bool = False) -> list[str]:
     """Canonical names of the languages the text requires (in order of appearance)."""
+    patterns = [*_PATTERNS, _MARKET] if title else _PATTERNS
     found: dict[str, None] = {}
     for sentence in _SENTENCES.split(fold(text)):
         if not sentence.strip() or _SOFTENERS.search(sentence):
             continue
-        for pattern in _PATTERNS:
+        for pattern in patterns:
             for m in pattern.finditer(sentence):
                 found.setdefault(_CANONICAL[m.group(1)], None)
         for m in _TRIGGER.finditer(sentence):
@@ -126,4 +130,7 @@ def spoken_languages(profile: Profile) -> set[str]:
 def missing_languages(title: str, description: str, profile: Profile) -> list[str]:
     """Languages the posting requires that the profile does not cover."""
     have = spoken_languages(profile)
-    return [lang for lang in required_languages(f"{title}\n{description}") if lang not in have]
+    asked = dict.fromkeys(
+        [*required_languages(title, title=True), *required_languages(description)]
+    )
+    return [lang for lang in asked if lang not in have]

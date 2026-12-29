@@ -23,6 +23,7 @@ Los ejemplos son para la [persona de la demo](../profile.example.yaml): vive en 
 | Dice | Exige |
 |---|---|
 | `Sales Intern, French Market (6 months)` | **Francés,** y nadie ha escrito *fluent* |
+| `We are the leader in the German market` | **Nada.** En el título un mercado es el trabajo; aquí es donde vende la empresa |
 | `Bilingual French/German` | **Francés, alemán** |
 | `Native speakers of French are preferred. German a bonus.` | **Nada** |
 | `Se valora el francés` | **Nada** |
@@ -38,7 +39,23 @@ Buscando *software engineer*:
 | `Hardware Engineer Intern` | **No** |
 | `Engine Room Technician` | **No,** y empieza por las mismas letras |
 
-## 4. Hay datos que no dan puntos
+## 4. Una oferta tiene muchas fechas, y una es la del trabajo
+
+| Dice | Cuándo es el trabajo |
+|---|---|
+| `Summer Analyst Program 2027` | **De junio a septiembre de 2027** |
+| `2026 Summer Internship` | **De junio a septiembre de 2026.** Ya ha pasado, así que se va fuera |
+| `It starts in January or July 2027` | **Enero de 2027 o julio de 2027** |
+| `Applications close on 31 January 2027` | **No lo dice.** Ese es el plazo |
+| `You will graduate in June 2028` | **No lo dice.** Esos son los estudios |
+| `Founded in June 2015, we have offices in five cities` | **No lo dice** |
+| `You will make an immediate impact` | **No lo dice.** Nadie empieza ya |
+
+De qué es una fecha lo decide la palabra más cercana: *start*, *internship* y *programme* a un lado; *deadline*, *graduate* y *founded* al otro.
+
+Hasta diciembre de 2026 valía cualquier fecha, y nadie se dio cuenta, porque lo que hacía era esconder ofertas. Unas prácticas en Madrid sacaban **89.** Con una frase más, `Applications close on 31 January 2027`, sacaban 40: el plazo se tomaba por el comienzo, y en enero esta persona solo puede trabajar desde casa. *An immediate impact* hacía lo mismo. Ninguna oferta lo delató. Salió al releer las reglas con frases inventadas, porque una oferta que no aparece no se echa de menos.
+
+## 5. Hay datos que no dan puntos
 
 Deciden. La persona de la demo estudia hasta finales de mayo, y hasta entonces solo puede trabajar desde casa. Estas son unas prácticas reales en Madrid que empiezan en febrero:
 
@@ -49,7 +66,7 @@ Deciden. La persona de la demo estudia hasta finales de mayo, y hasta entonces s
 
 Presenciales no son una opción peor: no son una opción. Quitarles puntos las dejaría casi en lo alto de la lista, así que lo que reciben es un tope, y el motivo por escrito. Un idioma que no hablas y un tipo de contrato que no buscas funcionan igual.
 
-## 5. Lo que cambiaron doce ofertas reales
+## 6. Lo que cambiaron doce ofertas reales
 
 Las primeras reglas, del 7 de octubre de 2026, se probaron con ofertas inventadas, y esas dicen lo que esperas que digan. Al día siguiente se encontraron con las de verdad, de los tablones públicos. Casi toda esta página sale de ahí: las listas largas de sitios, los idiomas, los parientes de un puesto y el tope. Doce de esas ofertas son ahora [parte de las pruebas](../tests/test_scoring_real.py).
 

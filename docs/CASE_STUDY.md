@@ -23,6 +23,7 @@ The examples are for the [candidate of the demo](../profile.example.yaml): lives
 | It says | Required |
 |---|---|
 | `Sales Intern, French Market (6 months)` | **French,** and nobody wrote *fluent* |
+| `We are the leader in the German market` | **Nothing.** In the title a market is the job; here it is where the company sells |
 | `Bilingual French/German` | **French, German** |
 | `Native speakers of French are preferred. German a bonus.` | **Nothing** |
 | `Se valora el francés` | **Nothing** |
@@ -38,7 +39,23 @@ Looking for *software engineer*:
 | `Hardware Engineer Intern` | **No** |
 | `Engine Room Technician` | **No,** and it starts with the same letters |
 
-## 4. Some facts are not worth points
+## 4. A posting has many dates, and one is the job's
+
+| It says | When the job is |
+|---|---|
+| `Summer Analyst Program 2027` | **June to September 2027** |
+| `2026 Summer Internship` | **June to September 2026.** It is over, so it goes out |
+| `It starts in January or July 2027` | **January 2027 or July 2027** |
+| `Applications close on 31 January 2027` | **It does not say.** That is the deadline |
+| `You will graduate in June 2028` | **It does not say.** Those are the studies |
+| `Founded in June 2015, we have offices in five cities` | **It does not say** |
+| `You will make an immediate impact` | **It does not say.** Nobody starts at once |
+
+What a date is about is decided by the closest word: *start*, *internship* and *programme* on one side; *deadline*, *graduate* and *founded* on the other.
+
+Until December 2026 any date would do, and nobody noticed, because what it did was hide offers. An internship in Madrid scored **89.** With one more sentence, `Applications close on 31 January 2027`, it scored 40: the deadline was taken for the start, and in January this candidate can only work from home. *An immediate impact* did the same. No posting gave it away. It came out by reading the rules again with invented sentences, because an offer that does not appear is not missed.
+
+## 5. Some facts are not worth points
 
 They decide. The candidate is studying until the end of May and until then can only work from home. This is one real internship in Madrid that starts in February:
 
@@ -49,7 +66,7 @@ They decide. The candidate is studying until the end of May and until then can o
 
 On site it is not a worse option: it is no option. Taking points off would leave it near the top of the list, so what it gets is a ceiling, and the reason in writing. A language you do not speak and the wrong kind of contract work the same way.
 
-## 5. What twelve real postings changed
+## 6. What twelve real postings changed
 
 The first rules, of 7 October 2026, were tried on made-up postings, and those say what you expect them to say. The next day they met real ones, from the public boards. Most of this page comes from there: the long lists of places, the languages, the relatives of a title and the ceiling. Twelve of those postings are now [part of the tests](../tests/test_scoring_real.py).
 

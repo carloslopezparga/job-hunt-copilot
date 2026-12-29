@@ -12,7 +12,6 @@ from jobhunt.scoring import (
     VISA_CAP,
     dedup_key,
     deduplicate,
-    extract_periods,
     rank,
     score_job,
 )
@@ -207,33 +206,6 @@ def test_no_availability_configured(profile):
     p.preferences.availability = []
     result = score_job(make_job(), p, TODAY)
     assert 0 <= result.score <= 100
-
-
-# ----------------------------------------------------------------------- dates
-
-
-@pytest.mark.parametrize(
-    "text, label, start, end",
-    [
-        ("Summer 2027 internship", "summer 2027", "2027-06-01", "2027-09-30"),
-        ("Prácticas verano de 2027", "verano 2027", "2027-06-01", "2027-09-30"),
-        ("starting January 2027", "january 2027", "2027-01-01", "2027-01-31"),
-        ("incorporación en junio de 2027", "junio 2027", "2027-06-01", "2027-06-30"),
-        ("Off-Cycle 2027", "off-cycle 2027", "2027-01-01", "2027-12-31"),
-        ("Start date: May 2027", "may 2027", "2027-05-01", "2027-05-31"),
-        ("Start ASAP", "ASAP", "2026-10-07", "2026-12-06"),
-        ("Quant Intern 2027", "2027", "2027-01-01", "2027-12-31"),
-    ],
-)
-def test_extract_periods(text, label, start, end):
-    periods = extract_periods(text, TODAY)
-    assert periods, text
-    p = periods[0]
-    assert (p.label, p.start.isoformat(), p.end.isoformat()) == (label, start, end)
-
-
-def test_extract_periods_ignores_plain_text():
-    assert extract_periods("We may hire engineers. Founded by 20 people.", TODAY) == []
 
 
 def test_window_overlap():

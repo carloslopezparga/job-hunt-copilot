@@ -98,17 +98,38 @@ INTERNSHIP_TERMS = [
     "werkstudent",
     "praktikum",
     "stagiaire",
+    "praktikant",
+    "praktikantin",
     "practicas",
+    "practicante",
     "becario",
     "becaria",
+    "beca",
+    "becas",
     "trainee",
+    "co-op",
+    "stagiair",
+    "stagista",
+    "tirocinio",
+    "estagio",
+    "estagiario",
+    "estagiaria",
 ]
+# French and Italian for "internship", and also an English word ("early stage", "stage manager"):
+# only as the first word of a title, or with what goes with it in a French one.
+_STAGE = re.compile(
+    r"^\W*(?:offre de )?stage\b(?! manager| hand| technician)|\bstage\b.*\b(?:h/f|f/h|m/f|m/w)\b"
+)
 
 REMOTE_TERMS = ["remote", "remoto", "teletrabajo", "work from home", "fully distributed"]
 
 
 def looks_like_internship(*texts: str) -> bool:
     return any(contains_term(t, term) for t in texts if t for term in INTERNSHIP_TERMS)
+
+
+def title_of_internship(title: str) -> bool:
+    return looks_like_internship(title) or bool(_STAGE.search(fold(title)))
 
 
 def looks_remote(*texts: str) -> bool:

@@ -9,6 +9,7 @@ import re
 
 import pytest
 
+from jobhunt.dates import Period, extract_periods
 from jobhunt.languages import required_languages
 from jobhunt.models import Job
 from jobhunt.scoring import assess_location, score_job
@@ -31,6 +32,10 @@ SPANISH = {
     "Presenciales": "On site",
     "Remoto desde España": "Remote from Spain",
     "Ámsterdam": "Amsterdam",
+    "De junio a septiembre de 2027": "June to September 2027",
+    "De junio a septiembre de 2026": "June to September 2026",
+    "Enero de 2027 o julio de 2027": "January 2027 or July 2027",
+    "No lo dice": "It does not say",
 }
 TODAY = dt.date(2026, 10, 8)
 PLACES = {"preferred": "Madrid", "acceptable": "Possible", "visa": "Needs a visa"}
@@ -53,7 +58,7 @@ def table(section: int) -> list[tuple[str, str]]:
     return list(dict.fromkeys(rows(section, "en") + rows(section, "es")))
 
 
-@pytest.mark.parametrize("section", [1, 2, 3, 4, 5])
+@pytest.mark.parametrize("section", [1, 2, 3, 4, 5, 6])
 def test_both_languages_say_the_same(section):
     assert rows(section, "es") == rows(section, "en")
 
@@ -72,7 +77,8 @@ def test_places(place, answer, profile):
 
 @pytest.mark.parametrize(("text", "answer"), table(2))
 def test_languages(text, answer):
-    assert (", ".join(required_languages(text)) or "Nothing") == answer
+    title = text.startswith("Sales Intern")
+    assert (", ".join(required_languages(text, title=title)) or "Nothing") == answer
 
 
 @pytest.mark.parametrize(("title", "answer"), table(3))
@@ -80,7 +86,29 @@ def test_titles(title, answer):
     assert ("Yes" if find_roles(title, ["software engineer"]) else "No") == answer
 
 
-@pytest.mark.parametrize(("place", "answer"), table(4))
+def in_words(period: Period) -> str:
+    first, last = f"{period.start:%B}", f"{period.end:%B %Y}"
+    return last if period.start.month == period.end.month else f"{first} to {last}"
+
+
+@pytest.mark.parametrize(("text", "answer"), table(4))
+def test_dates(text, answer):
+    said = " or ".join(in_words(p) for p in extract_periods(text, TODAY))
+    assert (said or "It does not say") == answer
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_the_deadline_takes_no_points(language, profile):
+    sentence, score = "Applications close on 31 January 2027", "**89.**"
+    assert score in PAGES[language] and f"`{sentence}`," in PAGES[language]
+    for more in ("", f" {sentence}.", " You will make an immediate impact."):
+        job = Job("greenhouse", "1", "Co", "co", "Data Science Intern", "u", sector="fintech",
+                  location="Madrid, Spain", workplace_type="onsite", employment_type="internship",
+                  description=f"Python, statistics and SQL.{more}")  # fmt: skip
+        assert score_job(job, profile, TODAY).score == 89
+
+
+@pytest.mark.parametrize(("place", "answer"), table(5))
 def test_the_internship_that_starts_in_february(place, answer, offers, profile):
     job = dataclasses.replace(
         offers["datadog_swe_intern_madrid"],
@@ -89,7 +117,7 @@ def test_the_internship_that_starts_in_february(place, answer, offers, profile):
     assert score_job(job, profile, TODAY).score == int(answer)
 
 
-@pytest.mark.parametrize(("place", "answer"), table(5))
+@pytest.mark.parametrize(("place", "answer"), table(6))
 def test_the_same_internship_in_four_places(place, answer, offers, profile):
     where = {
         "Madrid": "Madrid, Spain",
