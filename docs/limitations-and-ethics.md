@@ -4,9 +4,10 @@
 
 ## Limitations and next steps
 
-- Location parsing uses a built-in list of cities, countries and regions; an unknown city is
-  ranked `unknown` (not `visa`). Run `jobhunt locations` to see how your real data is
-  classified and report/extend anything misread.
+- Location parsing uses a built-in [list](../src/jobhunt/gazetteer.py) of cities, countries and
+  regions. A town that is not in it is ranked `unknown` (not `visa`), unless everything around it
+  needs a visa. Run `jobhunt locations` to see how your real data is classified and
+  report/extend anything misread.
 - Visa logic is country-level: it cannot know about special programmes or sponsorship offered
   in a posting. Read the posting before discarding something you really want.
 - Heuristics (internship detection, date parsing, language detection) are keyword-based and

@@ -12,8 +12,8 @@ import re
 from dataclasses import dataclass, field
 
 from jobhunt.dates import extract_periods, job_periods
-from jobhunt.languages import missing_languages
-from jobhunt.location import LocationAssessment, assess
+from jobhunt.languages import missing_languages, spoken_languages, written_in
+from jobhunt.location import LocationAssessment, assess, parse_places
 from jobhunt.models import Job
 from jobhunt.profile import AvailabilityWindow, Profile
 from jobhunt.textutils import (
@@ -27,7 +27,7 @@ from jobhunt.textutils import (
 )
 
 # Bump when scoring logic changes so stored scores are recomputed automatically.
-SCORING_VERSION = "5"
+SCORING_VERSION = "6"
 
 DEFAULT_WEIGHTS: dict[str, float] = {
     "role": 20,
@@ -271,6 +271,9 @@ def _language_cap(job: Job, profile: Profile) -> str | None:
     missing = missing_languages(job.title, job.description, profile)
     if missing:
         return f"requires {', '.join(missing)} (not in profile at B2+)"
+    language = written_in(job.description)
+    if language != "English" and language not in spoken_languages(profile):
+        return f"written in {language} (not in profile at B2+)"
     return None
 
 
@@ -348,8 +351,11 @@ def scoring_fingerprint(profile: Profile) -> str:
 
 
 def dedup_key(job: Job) -> str:
-    """Same company + same normalized title + same primary city => duplicate."""
-    city = (job.location or (job.locations[0] if job.locations else "")).split(",")[0]
+    """Same company + same normalized title + same primary city => duplicate. Where a board writes
+    "Hybrid" or "Remote" as the place, the city is the next one that it gives."""
+    texts = [t for t in (job.location, *job.locations) if t]
+    named = (t for t in texts if any(p.is_known for p in parse_places([t])))
+    city = next(named, texts[0] if texts else "").split(",")[0]
     title = normalize_key(job.title)
     return f"{normalize_key(job.company)}|{title}|{normalize_key(city)}"
 

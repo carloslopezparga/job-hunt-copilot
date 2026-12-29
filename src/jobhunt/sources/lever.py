@@ -17,7 +17,7 @@ from jobhunt.sources.base import (
     normalize_workplace,
     unique,
 )
-from jobhunt.textutils import html_to_text
+from jobhunt.textutils import html_to_text, tidy
 
 
 class LeverSource(JobSource):
@@ -43,7 +43,7 @@ class LeverSource(JobSource):
                 body = html_to_text(f"<ul>{block.get('content') or ''}</ul>")
                 sections.append(f"{heading}\n{body}".strip())
             sections.append(item.get("additionalPlain") or html_to_text(item.get("additional")))
-            description = "\n\n".join(s.strip() for s in sections if s and s.strip())
+            description = tidy("\n\n".join(s.strip() for s in sections if s and s.strip()))
 
             jobs.append(
                 Job(

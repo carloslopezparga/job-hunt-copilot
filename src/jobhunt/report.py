@@ -20,8 +20,9 @@ from markupsafe import Markup
 
 from jobhunt.generator.letters import NOTE_MAX_CHARS
 from jobhunt.models import Job
+from jobhunt.pipeline import FINGERPRINT_KEY
 from jobhunt.profile import Profile
-from jobhunt.scoring import ScoreResult, effective_weights, score_job
+from jobhunt.scoring import ScoreResult, effective_weights, score_job, scoring_fingerprint
 from jobhunt.textutils import word_count
 from jobhunt.tracker import Event, JobRecord, Tracker
 
@@ -158,17 +159,26 @@ def collect(
     everything: bool = False,
     limit: int = DEFAULT_LIMIT,
 ) -> list[Offer]:
-    """The postings to show, best first. Only with ``everything``, the rejected and discarded ones,
-    and the ones that were taken down before you did anything with them."""
+    """The postings to show, best first: the best ones and every one you have started. Only with
+    ``everything``, the rejected and discarded ones, and the ones that were taken down before you
+    did anything with them."""
     weights = effective_weights(profile)
-    found = [
-        (record, score_job(record.job, profile, today))
+    records = [
+        record
         for record in tracker.jobs()
         if everything
         or (record.status not in CLOSED and not (record.gone_at and record.status == "new"))
     ]
+    if tracker.get_meta(FINGERPRINT_KEY) == scoring_fingerprint(profile):
+        # The scores in the tracker are of these rules. Only the day is another one, and it moves
+        # few of them: there is no need to work out thousands to show the best.
+        close = max(3 * limit, 300)
+        records = [r for i, r in enumerate(records)
+                   if i < close or r.status != "new" or r.score is None]  # fmt: skip
+    found = [(record, score_job(record.job, profile, today)) for record in records]
     found = [pair for pair in found if pair[1].score >= min_score]
     found.sort(key=lambda pair: (-pair[1].score, pair[0].id))
+    found = [pair for i, pair in enumerate(found) if i < limit or pair[0].status != "new"]
     return [
         Offer(
             record=record,
@@ -177,7 +187,7 @@ def collect(
             drafts=_drafts(record, page),
             history=tracker.history(record.id),
         )
-        for record, result in found[:limit]
+        for record, result in found
     ]
 
 

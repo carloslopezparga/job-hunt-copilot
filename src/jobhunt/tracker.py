@@ -433,10 +433,15 @@ class Tracker:
         )
 
     def set_score(self, job_id: int, score: int, explanation: str) -> None:
+        self.set_scores([(job_id, score, explanation)])
+
+    def set_scores(self, scores: Iterable[tuple[int, int, str]]) -> None:
+        """(job, score, explanation), all of them in one go: thousands of them one by one take
+        longer to write than to work out."""
         with self.conn:
-            self.conn.execute(
+            self.conn.executemany(
                 "UPDATE jobs SET score=?, score_explanation=?, scored_at=? WHERE id=?",
-                (score, explanation, self._today(), job_id),
+                [(score, why, self._today(), job_id) for job_id, score, why in scores],
             )
 
     def set_prepared_dir(self, job_id: int, directory: str) -> None:

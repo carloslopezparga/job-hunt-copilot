@@ -108,6 +108,26 @@ def test_score_lists_best_matches(env, fixtures_dir):
     assert "Scored 11 job(s)" in run("score", "--rescore").output
 
 
+def test_the_reason_goes_below_and_not_in_a_thin_column(env, fixtures_dir, monkeypatch):
+    discover_and_score(fixtures_dir)
+    monkeypatch.setenv("COLUMNS", "80")  # the old one: twenty lines for each posting
+    lines = run("score", "--limit", "3").output.splitlines()
+    assert len(lines) <= 3 * 7 + 5
+    assert max(map(len, lines)) <= 80
+    title = next(i for i, line in enumerate(lines) if "Data Science Intern" in line)
+    assert "Paylane · " in lines[title + 1] and "internship ✓ · role" in lines[title + 2]
+
+
+def test_status_lists_what_you_have_started(env, fixtures_dir):
+    discover_and_score(fixtures_dir)
+    assert "Nothing prepared or sent yet" in run("status").output
+    run("status", "1", "applied")
+    listed = run("status").output
+    assert "applied: 1" in listed and "│ new" not in listed and listed.count("│ applied") == 1
+    listed = run("status", "--filter", "new", "--limit", "2").output
+    assert listed.count("│ new") == 2 and "2 of 10: --limit shows more" in listed
+
+
 def test_prepare_status_followups_export(env, fixtures_dir):
     discover_and_score(fixtures_dir)
     result = run("prepare", "1")
@@ -250,6 +270,18 @@ def test_check_boards_and_promote(env, fixtures_dir, tmp_path):
     assert "Added 1 company" in result.output and "discarded 2" in result.output
     assert "slug: paylane" in target.read_text()
     assert "emptyco" not in target.read_text()
+
+
+def test_check_boards_says_where_a_board_is_now(env, fixtures_dir, tmp_path):
+    moved = tmp_path / "moved.yaml"
+    moved.write_text(
+        "companies:\n"
+        "  - {name: Helix AI, ats: greenhouse, slug: helixai, sector: ai_tech}\n"
+        "  - {name: Ghost Corp, ats: greenhouse, slug: ghostcorp, sector: consulting}\n"
+    )
+    out = run("check-boards", "--file", str(moved), "--fixtures", str(fixtures_dir)).output
+    assert "1 of the 2 that are gone or empty have a namesake" in " ".join(out.split())
+    assert '- {name: "Helix AI", ats: ashby, slug: helixai, sector: ai_tech}  # ' in out
 
 
 # --------------------------------------------------------------------------------- run

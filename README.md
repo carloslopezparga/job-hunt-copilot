@@ -22,7 +22,7 @@
 ## What it does
 
 1. **Finds.** Reads the public Greenhouse, Lever and Ashby job-board APIs of the employers in `companies.yaml`.
-2. **Scores.** Rates each posting from 0 to 100 against your `profile.yaml`, with one line that says why. What it had to learn for that: [what a posting says and what it means](docs/CASE_STUDY.md).
+2. **Scores.** Rates each posting from 0 to 100 against your `profile.yaml`, with one line that says why. What it had to learn for that, the last of it from 12,539 real postings: [what a posting says and what it means](docs/CASE_STUDY.md).
 3. **Drafts.** For the best matches, writes a tailored CV (PDF), a cover letter and a LinkedIn note, using only facts you wrote.
 4. **Follows up.** Tracks everything in SQLite and reminds you after 7 days.
 
@@ -128,7 +128,7 @@ New matches can also reach your own Telegram chat, and `jobhunt add` records the
 
 - **Sources**: `sources/` (`greenhouse`, `lever`, `ashby`, `check`). Public job-board JSON APIs, standard-library HTTP.
 - **Core**: `profile.py`, `models.py`, `pipeline.py`. YAML profile, normalized jobs, discover → score → prepare steps.
-- **Scoring**: `scoring.py`, `dates.py`, `location.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
+- **Scoring**: `scoring.py`, `dates.py`, `location.py`, `gazetteer.py`, `languages.py`. Weighted rules and hard caps driven by `profile.yaml`.
 - **Tracker**: `tracker.py`. SQLite: `new → prepared → applied → follow_up → interview / rejected` (or `discarded`), history, CSV export. It notices the postings that are edited or taken down.
 - **Generation**: `generator/`. Jinja2 templates (EN/ES), reportlab PDF, optional `anthropic` polishing behind a fact guard.
 - **Interfaces**: `cli.py`, `bot.py`, `notify.py`, `shortlist.py`, `report.py`. Typer CLI, Telegram Bot API (your own chat), markdown shortlist, one HTML page.

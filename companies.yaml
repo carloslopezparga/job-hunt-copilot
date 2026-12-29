@@ -19,6 +19,10 @@
 # Mistral AI (lever/mistral) returned 0 postings - Mistral now appears to publish on
 # Ashby as "mistral.ai" (see companies.candidates.yaml, pending verification).
 #
+# Changed on 2026-12-29, all of them found by check-boards: Qonto, Doctolib and GetYourGuide are now
+# on Ashby. Removed: Featherless AI (404) and Thoughtworks (its new board, on Ashby, has nothing in
+# the EU).
+#
 # Note on investment banking and MBB consulting: bulge-bracket banks and
 # McKinsey/BCG/Bain recruit through Workday/Oracle/in-house portals, which have
 # no public JSON API. Track those with `jobhunt add` (manual entry) instead.
@@ -45,7 +49,6 @@ companies:
   - {name: Robinhood,        ats: greenhouse, slug: robinhood,   sector: fintech}
   - {name: Brex,             ats: greenhouse, slug: brex,        sector: fintech}
   - {name: Ramp,             ats: ashby,      slug: ramp,        sector: fintech}
-  - {name: Qonto,            ats: lever,      slug: qonto,       sector: fintech}
 
   # ----------------------------------------------------------- quant / trading
   - {name: Hudson River Trading, ats: greenhouse, slug: wehrtyou,               sector: quant_trading}
@@ -57,7 +60,6 @@ companies:
   - {name: XTX Markets,          ats: greenhouse, slug: xtxmarketstechnologies, sector: quant_trading}
 
   # --------------------------------------------------------------- consulting
-  - {name: Thoughtworks,     ats: greenhouse, slug: thoughtworks, sector: consulting}
   - {name: Faculty,          ats: ashby,      slug: faculty,      sector: consulting,
      notes: "AI consultancy (London)"}
 
@@ -75,7 +77,6 @@ companies:
   - {name: "Tiger Data", ats: ashby, slug: tigerdata, sector: ai_tech}  # 15 jobs · 4 in Spain · 4 EU/no-visa · 0 internships
   - {name: Reedsy, ats: ashby, slug: reedsy, sector: ai_tech}  # 17 jobs · 13 in Spain · 15 EU/no-visa · 5 internships
   - {name: "Axelera AI", ats: ashby, slug: axelera, sector: ai_tech}  # 8 jobs · 2 in Spain · 4 EU/no-visa · 2 internships
-  - {name: "Featherless AI", ats: ashby, slug: featherlessai, sector: ai_tech}  # 17 jobs · 1 in Spain · 2 EU/no-visa · 0 internships
   - {name: Uplane, ats: ashby, slug: uplane, sector: ai_tech}  # 16 jobs · 0 in Spain · 14 EU/no-visa · 3 internships
   - {name: TomTom, ats: lever, slug: tomtom, sector: ai_tech, region: eu}  # 21 jobs · 4 in Spain · 11 EU/no-visa · 0 internships
   - {name: Jobandtalent, ats: lever, slug: jobandtalent, sector: ai_tech}  # 29 jobs · 13 in Spain · 14 EU/no-visa · 0 internships
@@ -126,13 +127,70 @@ companies:
   - {name: Contentsquare, ats: lever, slug: contentsquare, sector: ai_tech}  # 24 jobs · 3 in Spain · 8 EU/no-visa · 1 internships
   - {name: Typeform, ats: greenhouse, slug: typeform, sector: ai_tech}  # 13 jobs · 6 in Spain · 6 EU/no-visa · 0 internships
   - {name: Wallapop, ats: greenhouse, slug: wallapop, sector: ai_tech}  # 5 jobs · 5 in Spain · 5 EU/no-visa · 0 internships
-  - {name: GetYourGuide, ats: greenhouse, slug: getyourguide, sector: ai_tech}  # 62 jobs · 1 in Spain · 56 EU/no-visa · 2 internships
   - {name: Dataiku, ats: greenhouse, slug: dataiku, sector: ai_tech}  # 20 jobs · 1 in Spain · 7 EU/no-visa · 1 internships
   - {name: Pigment, ats: lever, slug: pigment, sector: ai_tech}  # 139 jobs · 1 in Spain · 62 EU/no-visa · 3 internships
   - {name: Feedzai, ats: greenhouse, slug: feedzai, sector: fintech}  # 27 jobs · 1 in Spain · 19 EU/no-visa · 1 internships
-  - {name: Doctolib, ats: greenhouse, slug: doctolib, sector: ai_tech}  # 151 jobs · 0 in Spain · 146 EU/no-visa · 34 internships
   - {name: Solaris, ats: greenhouse, slug: solarisbank, sector: fintech}  # 23 jobs · 0 in Spain · 23 EU/no-visa · 4 internships
   - {name: "Man Group", ats: greenhouse, slug: mangroup, sector: quant_trading}  # 55 jobs · 0 in Spain · 9 EU/no-visa · 6 internships
   - {name: Point72, ats: greenhouse, slug: point72, sector: quant_trading}  # 221 jobs · 0 in Spain · 22 EU/no-visa · 13 internships
   - {name: Snowflake, ats: ashby, slug: snowflake, sector: ai_tech}  # 357 jobs · 0 in Spain · 33 EU/no-visa · 5 internships
   - {name: "Charles River Associates", ats: greenhouse, slug: charlesriverassociates, sector: consulting}  # 91 jobs · 0 in Spain · 10 EU/no-visa · 10 internships
+
+  # --- verified with `jobhunt check-boards` on 2026-12-29 ---
+  - {name: Qonto, ats: ashby, slug: qonto, sector: fintech}  # 47 jobs · 20 in Spain · 43 EU/no-visa · 2 internships
+  - {name: Doctolib, ats: ashby, slug: doctolib, sector: ai_tech}  # 116 jobs · 0 in Spain · 115 EU/no-visa · 12 internships
+  - {name: GetYourGuide, ats: ashby, slug: getyourguide, sector: ai_tech}  # 76 jobs · 0 in Spain · 64 EU/no-visa · 0 internships
+  - {name: Optiver, ats: greenhouse, slug: optiverus, sector: quant_trading}  # 130 jobs · 0 in Spain · 30 EU/no-visa · 10 internships
+  - {name: "Qube Research & Technologies", ats: greenhouse, slug: quberesearchandtechnologies, sector: quant_trading}  # 204 jobs · 0 in Spain · 38 EU/no-visa · 17 internships
+  - {name: "Da Vinci", ats: greenhouse, slug: davinciderivatives, sector: quant_trading}  # 21 jobs · 0 in Spain · 15 EU/no-visa · 1 internship
+  - {name: WorldQuant, ats: greenhouse, slug: worldquant, sector: quant_trading}  # 80 jobs · 0 in Spain · 16 EU/no-visa · 2 internships
+  - {name: "Geneva Trading", ats: greenhouse, slug: genevatrading, sector: quant_trading}  # 8 jobs · 0 in Spain · 3 EU/no-visa · 2 internships
+  - {name: Wincent, ats: ashby, slug: wincent, sector: quant_trading}  # 10 jobs · 0 in Spain · 10 EU/no-visa · 2 internships
+  - {name: Mollie, ats: ashby, slug: mollie, sector: fintech}  # 37 jobs · 1 in Spain · 36 EU/no-visa · 1 internship
+  - {name: Moss, ats: ashby, slug: moss, sector: fintech}  # 29 jobs · 0 in Spain · 26 EU/no-visa · 1 internship
+  - {name: Ledger, ats: ashby, slug: ledger, sector: fintech}  # 13 jobs · 0 in Spain · 12 EU/no-visa · 1 internship
+  - {name: Affirm, ats: greenhouse, slug: affirm, sector: fintech}  # 197 jobs · 30 in Spain · 32 EU/no-visa · 2 internships
+  - {name: Airwallex, ats: ashby, slug: airwallex, sector: fintech}  # 517 jobs · 16 in Spain · 51 EU/no-visa · 0 internships
+  - {name: Bybit, ats: greenhouse, slug: bybit, sector: fintech}  # 165 jobs · 0 in Spain · 39 EU/no-visa · 11 internships
+  - {name: Kaiko, ats: lever, slug: kaiko, sector: fintech, region: eu}  # 2 jobs · 0 in Spain · 1 EU/no-visa · 1 internship
+  - {name: "Trading 212", ats: ashby, slug: trading212, sector: fintech}  # 41 jobs · 13 in Spain · 33 EU/no-visa · 1 internship
+  - {name: Capchase, ats: ashby, slug: capchase, sector: fintech}  # 8 jobs · 2 in Spain · 2 EU/no-visa · 0 internships
+  - {name: Artefact, ats: greenhouse, slug: artefact, sector: consulting}  # 82 jobs · 0 in Spain · 53 EU/no-visa · 7 internships
+  - {name: Ekimetrics, ats: lever, slug: ekimetrics, sector: consulting}  # 31 jobs · 0 in Spain · 10 EU/no-visa · 7 internships
+  - {name: AlphaSights, ats: greenhouse, slug: alphasights, sector: consulting}  # 65 jobs · 0 in Spain · 5 EU/no-visa · 13 internships
+  - {name: n8n, ats: ashby, slug: n8n, sector: ai_tech}  # 78 jobs · 39 in Spain · 53 EU/no-visa · 0 internships
+  - {name: "H Company", ats: ashby, slug: hcompany, sector: ai_tech}  # 28 jobs · 0 in Spain · 12 EU/no-visa · 4 internships
+  - {name: Nabla, ats: ashby, slug: nabla, sector: ai_tech}  # 11 jobs · 0 in Spain · 7 EU/no-visa · 1 internship
+  - {name: Parloa, ats: ashby, slug: parloa, sector: ai_tech}  # 25 jobs · 0 in Spain · 15 EU/no-visa · 1 internship
+  - {name: Tacto, ats: ashby, slug: tacto, sector: ai_tech}  # 30 jobs · 0 in Spain · 28 EU/no-visa · 6 internships
+  - {name: amber, ats: ashby, slug: amber, sector: ai_tech}  # 24 jobs · 0 in Spain · 24 EU/no-visa · 3 internships
+  - {name: Sierra, ats: ashby, slug: sierra, sector: ai_tech}  # 195 jobs · 4 in Spain · 20 EU/no-visa · 4 internships
+  - {name: ClickHouse, ats: ashby, slug: clickhouse, sector: ai_tech}  # 230 jobs · 31 in Spain · 93 EU/no-visa · 1 internship
+  - {name: MongoDB, ats: greenhouse, slug: mongodb, sector: ai_tech}  # 436 jobs · 6 in Spain · 105 EU/no-visa · 6 internships
+  - {name: Neo4j, ats: greenhouse, slug: neo4j, sector: ai_tech}  # 54 jobs · 0 in Spain · 25 EU/no-visa · 1 internship
+  - {name: "Grafana Labs", ats: greenhouse, slug: grafanalabs, sector: ai_tech}  # 92 jobs · 27 in Spain · 42 EU/no-visa · 0 internships
+  - {name: GitLab, ats: greenhouse, slug: gitlab, sector: ai_tech}  # 244 jobs · 9 in Spain · 56 EU/no-visa · 0 internships
+  - {name: Netskope, ats: greenhouse, slug: netskope, sector: ai_tech}  # 131 jobs · 4 in Spain · 18 EU/no-visa · 1 internship
+  - {name: Asana, ats: greenhouse, slug: asana, sector: ai_tech}  # 117 jobs · 0 in Spain · 38 EU/no-visa · 3 internships
+  - {name: Dropbox, ats: greenhouse, slug: dropbox, sector: ai_tech}  # 84 jobs · 0 in Spain · 12 EU/no-visa · 2 internships
+  - {name: Pinterest, ats: greenhouse, slug: pinterest, sector: ai_tech}  # 135 jobs · 0 in Spain · 16 EU/no-visa · 13 internships
+  - {name: Scopely, ats: greenhouse, slug: scopely, sector: ai_tech}  # 159 jobs · 59 in Spain · 63 EU/no-visa · 2 internships
+  - {name: Voodoo, ats: ashby, slug: voodoo, sector: ai_tech}  # 98 jobs · 8 in Spain · 72 EU/no-visa · 7 internships
+  - {name: Preply, ats: ashby, slug: preply, sector: ai_tech}  # 94 jobs · 46 in Spain · 46 EU/no-visa · 0 internships
+  - {name: Holidu, ats: ashby, slug: holidu, sector: ai_tech}  # 41 jobs · 7 in Spain · 40 EU/no-visa · 2 internships
+  - {name: Lyft, ats: greenhouse, slug: lyft, sector: ai_tech}  # 149 jobs · 6 in Spain · 11 EU/no-visa · 13 internships
+  - {name: BlaBlaCar, ats: lever, slug: blablacar, sector: ai_tech}  # 9 jobs · 0 in Spain · 7 EU/no-visa · 2 internships
+  - {name: Carwow, ats: ashby, slug: carwow, sector: ai_tech}  # 48 jobs · 2 in Spain · 18 EU/no-visa · 2 internships
+  - {name: Deliveroo, ats: greenhouse, slug: deliveroo, sector: ai_tech}  # 179 jobs · 0 in Spain · 28 EU/no-visa · 2 internships
+  - {name: HelloFresh, ats: greenhouse, slug: hellofresh, sector: ai_tech}  # 329 jobs · 0 in Spain · 108 EU/no-visa · 4 internships
+  - {name: OLX, ats: lever, slug: olx, sector: ai_tech, region: eu}  # 58 jobs · 8 in Spain · 53 EU/no-visa · 0 internships
+  - {name: Kpler, ats: lever, slug: kpler, sector: ai_tech}  # 78 jobs · 0 in Spain · 21 EU/no-visa · 1 internship
+  - {name: Truecaller, ats: greenhouse, slug: truecaller, sector: ai_tech}  # 38 jobs · 0 in Spain · 19 EU/no-visa · 1 internship
+  - {name: Oyster, ats: ashby, slug: oyster, sector: ai_tech}  # 15 jobs · 5 in Spain · 9 EU/no-visa · 0 internships
+  - {name: Ashby, ats: ashby, slug: ashby, sector: ai_tech}  # 58 jobs · 9 in Spain · 17 EU/no-visa · 0 internships
+  - {name: Strava, ats: ashby, slug: strava, sector: ai_tech}  # 30 jobs · 0 in Spain · 2 EU/no-visa · 1 internship
+  - {name: Oura, ats: greenhouse, slug: oura, sector: ai_tech}  # 94 jobs · 0 in Spain · 5 EU/no-visa · 1 internship
+  - {name: Veo, ats: lever, slug: veo, sector: ai_tech}  # 27 jobs · 0 in Spain · 23 EU/no-visa · 2 internships
+  - {name: "Isar Aerospace", ats: greenhouse, slug: isaraerospace, sector: ai_tech}  # 184 jobs · 0 in Spain · 178 EU/no-visa · 9 internships
+  - {name: Quantinuum, ats: lever, slug: quantinuum, sector: ai_tech, region: eu}  # 121 jobs · 0 in Spain · 5 EU/no-visa · 3 internships
+  - {name: Verkor, ats: lever, slug: verkor, sector: ai_tech}  # 43 jobs · 0 in Spain · 43 EU/no-visa · 2 internships

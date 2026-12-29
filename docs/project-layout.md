@@ -13,6 +13,7 @@
   - [`models.py`](../src/jobhunt/models.py): Company and normalized Job
   - [`sources/`](../src/jobhunt/sources/): base.py (interface, fetchers), greenhouse/lever/ashby, check.py
   - [`location.py`](../src/jobhunt/location.py): place parsing, visa checks, location tiers and levels
+  - [`gazetteer.py`](../src/jobhunt/gazetteer.py): the places it knows: countries, states, cities and regions
   - [`languages.py`](../src/jobhunt/languages.py): language requirements in postings vs. your profile
   - [`dates.py`](../src/jobhunt/dates.py): when the job happens, among all the dates of a posting
   - [`scoring.py`](../src/jobhunt/scoring.py): 0-100 score, explanation, hard caps, dedup

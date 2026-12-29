@@ -18,7 +18,6 @@
 Our off-cycle internship runs for 6 months starting January or July 2027 in Amsterdam.
 
 - Build low-latency trading infrastructure in C++ and Python
-
 - Work with Linux, Git and our in-house simulation tools
 
 You are studying Computer Science or Engineering and enjoy solving hard problems.

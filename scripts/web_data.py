@@ -4,8 +4,8 @@
     python scripts/web_data.py cases 400 > cases.json
 
 The page (https://motionforge-gamma.vercel.app/workshop/job-hunt-copilot#puntua) has the algorithm
-in TypeScript. The lists of words, the weights and the places come from here, and the cases are
-postings with the score this code gives them: its tests fail if it scores one differently.
+in TypeScript. The lists of words, the patterns, the weights and the places come from here, and the
+cases are postings with the score this code gives them: its tests fail if it scores one differently.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ from __future__ import annotations
 import datetime as dt
 import json
 import random
+import re
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -50,6 +51,11 @@ def skills() -> list[str]:
     for item in [*PROFILE.experience, *PROFILE.projects]:
         found += [s for s in item.skills if s.lower() not in {x.lower() for x in found}]
     return found
+
+
+def js(pattern: re.Pattern[str]) -> str:
+    """The same pattern for JavaScript. Of what these use, it only writes a named group its way."""
+    return pattern.pattern.replace("(?P<", "(?<")
 
 
 def rules() -> dict:
@@ -99,8 +105,42 @@ def rules() -> dict:
             "variants": textutils._ROLE_VARIANTS,
             "languages": languages.LANGUAGE_NAMES,
             "filler": sorted(languages._FILLER),
+            "common": languages._COMMON,
             "months": dates._MONTHS,
             "seasons": dates._SEASONS,
+            "letters": textutils._LETTERS,
+        },
+        "writtenIn": {
+            "enough": languages._ENOUGH_WORDS,
+            "english": languages._ENGLISH_PART,
+            "clear": languages._CLEAR,
+        },
+        "patterns": {
+            "stage": js(textutils._STAGE),
+            "years": js(scoring._YEARS_RE),
+            "language": languages._LANG,
+            "asked": [js(p) for p in languages._PATTERNS],
+            "market": js(languages._MARKET),
+            "trigger": js(languages._TRIGGER),
+            "softened": js(languages._SOFTENERS),
+            "oneOf": js(languages._ONE_OF),
+            "sentences": js(languages._SENTENCES),
+            "seasonYear": js(dates._SEASON_YEAR),
+            "yearSeason": js(dates._YEAR_SEASON),
+            "yearToYear": js(dates._YEAR_TO_YEAR),
+            "monthsYear": js(dates._MONTHS_YEAR),
+            "monthYear": js(dates._MONTH_YEAR),
+            "monthNumber": js(dates._MONTH_NUMBER),
+            "quarter": js(dates._QUARTER),
+            "offCycle": js(dates._OFF_CYCLE),
+            "course": js(dates._COURSE),
+            "anyYear": js(dates._ANY_YEAR),
+            "internYear": js(dates._INTERN_YEAR),
+            "soon": js(dates._SOON),
+            "about": js(dates._ABOUT),
+            "aboutInTitle": js(dates._ABOUT_IN_TITLE),
+            "until": js(dates._UNTIL),
+            "sentenceEnd": js(dates._SENTENCE_END),
         },
     }
 
@@ -201,17 +241,65 @@ SENTENCES = [
     "We are the leader in the German market.",
     "With over 20 years of experience in payments.",
     "Convenio de prácticas con la universidad.",
+    "Fluent in French, Spanish, or German.",
+    "Fluent in French or German.",
+    "French is mandatory at a fluent level.",
+    "You are fluent in English (no French required).",
+    "Business-level Korean required.",
+    "Excellent written and verbal communication skills in English and Dutch.",
+    "You speak both French and English.",
+    "We offer Spanish lessons and a gym membership.",
+    "Knowledge of one or more of these languages: Italian, German, Swedish.",
+    "You present your work with professional polish.",
+    "We have a strong French market presence.",
+    "Starting January 2027, six months (until June 2027).",
+    "The programme runs from September 2026 to June 2027.",
+    "Internship from 15 January to 30 June 2027.",
+    "Duration: September 2027 - February 2028.",
+    "Your contract ends in September 2027.",
+    "Prácticas del 1 de febrero de 2027 al 31 de julio de 2027.",
 ]
+# Whole postings in other languages, and one that says it all again in English.
+WHOLE = [
+    "Nous cherchons une personne curieuse pour rejoindre notre équipe de données à partir de juin "
+    "2027. Vous travaillerez avec les équipes produit et finance, vous construirez des modèles en "
+    "Python et vous présenterez les résultats à la direction. Nous proposons un stage de six mois, "
+    "des horaires souples et une équipe qui prend le temps d'expliquer. Vous suivez des études "
+    "d'ingénieur ou de mathématiques et vous aimez les chiffres.",
+    "Wir suchen für unser Team in Berlin eine neugierige Person, die mit uns an Modellen für den "
+    "Energiemarkt arbeitet. Du baust Auswertungen in Python und SQL, sprichst mit den Teams aus "
+    "Produkt und Finanzen und zeigst die Ergebnisse der Leitung. Das Praktikum beginnt im Juni "
+    "2027 und dauert sechs Monate. Du studierst Mathematik, Informatik oder ein ähnliches Fach und "
+    "willst verstehen, wie die Dinge zusammenhängen.",
+    "Cerchiamo una persona curiosa per il nostro gruppo di dati a Milano. Lavorerai con i gruppi "
+    "di prodotto e di finanza, costruirai modelli in Python e presenterai i risultati alla "
+    "direzione. Lo stage inizia a giugno 2027 e dura sei mesi, con orari flessibili e un gruppo "
+    "che si prende il tempo di spiegare. Studi ingegneria, matematica o una materia simile e ti "
+    "piacciono i numeri.",
+    "Buscamos a una persona curiosa para nuestro equipo de datos en Madrid. Trabajarás con los "
+    "equipos de producto y de finanzas, construirás modelos en Python y presentarás los "
+    "resultados a la dirección. Las prácticas empiezan en junio de 2027 y duran seis meses, con un "
+    "horario flexible y un equipo que se toma el tiempo de explicar las cosas. Estudias una "
+    "ingeniería, matemáticas o algo parecido y te gustan los números.",
+]
+WHOLE.append(
+    f"{WHOLE[0]} In English: we are looking for a curious person to join our data team. You will "
+    "work with the product and finance teams, build models in Python and present the results."
+)
 
 
-def cases(count: int, seed: int = 7) -> list[dict]:
+def cases(count: int, seed: int = 2) -> list[dict]:
     rnd = random.Random(seed)
     found = []
     for _ in range(count):
         place, workplace = rnd.choice(list(PLACES)), rnd.choice(WORKPLACES)
         asked = {
             "title": rnd.choice(TITLES) + rnd.choice(TAILS),
-            "description": " ".join(rnd.sample(SENTENCES, rnd.randint(0, 6))),
+            "description": " ".join(
+                [rnd.choice(WHOLE)]
+                if rnd.random() < 0.08
+                else rnd.sample(SENTENCES, rnd.randint(0, 6))
+            ),
             "place": place,
             "workplace": workplace,
             "contract": rnd.choice(CONTRACTS),
@@ -233,7 +321,7 @@ def cases(count: int, seed: int = 7) -> list[dict]:
                 "raw": round(got.raw, 6),
                 "components": {k: round(v, 6) for k, v in got.components.items()},
                 "notes": {k: v for k, v in got.notes.items() if k != "location"},
-                "limits": [limit for limit, _ in got.limits],
+                "limits": got.limits,
             }
         )
     return found

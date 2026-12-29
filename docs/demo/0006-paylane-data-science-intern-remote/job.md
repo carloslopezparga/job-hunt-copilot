@@ -19,16 +19,12 @@ Paylane is a payments fintech serving 40,000 European SMEs. We are looking for a
 
 What you'll do
 - Build fraud-detection features with Python and SQL
-
 - Evaluate machine learning models with scikit-learn
-
 - Create dashboards in Power BI for the risk team
 
 What we're looking for
 - Student in engineering, statistics or computer science
-
 - Solid Python, pandas and SQL
-
 - Fluent English; Spanish or French is a plus
 
 Paylane is an equal opportunity employer.

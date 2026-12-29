@@ -38,10 +38,15 @@ def said(text: str, **kw) -> list[tuple[str, str, str]]:
         ("The position starts in Q3 2027", "q3 2027", "2027-07-01", "2027-09-30"),
         ("The role is open from H1 2028", "h1 2028", "2028-01-01", "2028-06-30"),
         ("June to August 2027", "june–august 2027", "2027-06-01", "2027-08-31"),
-        ("from 1 June to 31 August 2027", "june–august 2027", "2027-06-01", "2027-08-31"),
+        ("from 1 June to 31 August 2027", "june–august 2027", "2027-06-01", "2027-06-30"),
         ("between June and July 2027", "june–july 2027", "2027-06-01", "2027-07-31"),
         ("de junio a septiembre de 2027", "junio–septiembre 2027", "2027-06-01", "2027-09-30"),
-        ("November to March 2027", "november–march 2027", "2026-11-01", "2027-03-31"),
+        ("November to March 2027", "november 2026–march 2027", "2026-11-01", "2027-03-31"),
+        # with the day, it is when it starts that counts
+        ("Dates: June 7th 2027- August 13th 2027", "june–august 2027", "2027-06-01", "2027-06-30"),
+        ("March 15 - September 15, 2027", "march–september 2027", "2027-03-01", "2027-03-31"),
+        ("June 2027 - July 2027", "june–july 2027", "2027-06-01", "2027-07-31"),
+        ("Starting January 2027 (until June 2027)", "january 2027", "2027-01-01", "2027-01-31"),
         ("Our internship programme 2027", "2027", "2027-01-01", "2027-12-31"),
         ("Our 2027 internship programme", "2027", "2027-01-01", "2027-12-31"),
         ("An internship for the course 2026/27", "2026/27", "2026-09-01", "2027-08-31"),
@@ -101,6 +106,8 @@ def test_as_soon_as_possible(text):
         "Founded in June 2015, we have offices in five cities", "Series B closed in March 2026",
         "In March 2026 we opened an office in Madrid", "Desde enero de 2020 trabajamos en remoto",
         "Revenue grew by 40 % in Q2 2026",
+        # when it ends
+        "It lasts six months, until June 2027", "Contrato hasta el 30 de junio de 2027",
         # not dates
         "We may hire engineers. Founded by 20 people.", "Start on 01/06/2027 or 06/01/2027",
     ],

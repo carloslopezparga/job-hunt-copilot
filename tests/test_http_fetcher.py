@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import gzip
 import http.server
 import socket
 import threading
+import time
+from collections import Counter
 from functools import partial
 
 import pytest
@@ -40,6 +43,54 @@ def test_http_fetcher_downloads_and_parses(server):
     source.base = server
     jobs = source.fetch(Company("Northwind Quant", "greenhouse", "northwindquant", "quant_trading"))
     assert len(jobs) == 5
+
+
+def test_boards_come_compressed(fixtures_dir):
+    """They weigh about six times less, and a year of daily searches is a lot of boards."""
+    asked = []
+    body = gzip.compress((fixtures_dir / "greenhouse_northwindquant.json").read_bytes())
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.headers["Accept-Encoding"])
+            self.send_response(200)
+            self.send_header("Content-Encoding", "gzip")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def log_message(self, *args):
+            pass
+
+    with http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler) as httpd:
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{httpd.server_address[1]}/x"
+        payload = HttpFetcher(timeout=5, retries=0, delay=0).get_json(url, key="x")
+        httpd.shutdown()
+    assert len(payload["jobs"]) == 5 and asked == ["gzip"]
+
+
+def test_each_provider_has_its_own_queue(monkeypatch):
+    """Never two requests at a time to the same one, and the answers in the order of the file."""
+    now, most, lock = Counter(), Counter(), threading.Lock()
+
+    class Slow:
+        def get_json(self, url, *, key):
+            host = key.split("_")[0]
+            with lock:
+                now[host] += 1
+                most[host] = max(most[host], now[host])
+            time.sleep(0.02)
+            with lock:
+                now[host] -= 1
+            return [] if host == "lever" else {"jobs": []}
+
+    boards = [Company(f"{ats}{i}", ats, f"{ats}{i}", "fintech")
+              for i in range(4) for ats in ("ashby", "greenhouse", "lever")]  # fmt: skip
+    told = []
+    result = discover(boards, Slow(), lambda c: told.append(c.name))
+    assert set(most.values()) == {1} and len(most) == 3
+    assert list(result.counts) == [c.name for c in boards] and sorted(told) == sorted(result.counts)
 
 
 @pytest.fixture(params=[b"", b"HTTP/1.1 200 OK\r\nContent-Length: 900\r\n\r\n{", b"what?\r\n\r\n"],

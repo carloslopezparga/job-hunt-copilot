@@ -1,12 +1,20 @@
 from __future__ import annotations
 
 import datetime as dt
+from dataclasses import replace
 
 import yaml
 
 from jobhunt.models import Company
 from jobhunt.sources import FixtureFetcher, load_companies
-from jobhunt.sources.check import BoardCheck, check_board, promote, qualifies
+from jobhunt.sources.check import (
+    BoardCheck,
+    check_board,
+    look_elsewhere,
+    promote,
+    qualifies,
+    yaml_line,
+)
 
 NORTHWIND = Company("Northwind Quant", "greenhouse", "northwindquant", "quant_trading")
 PAYLANE = Company("Paylane", "lever", "paylane", "fintech", region="eu")
@@ -27,6 +35,15 @@ def test_check_board_statuses(fixtures_dir):
     assert check_board(EMPTY, fetcher).status == "empty"
     ghost = check_board(GHOST, fetcher)
     assert ghost.status == "not_found" and "no fixture" in ghost.error
+
+
+def test_a_lost_board_is_looked_for_at_the_other_providers(fixtures_dir):
+    fetcher = FixtureFetcher(fixtures_dir)
+    moved = replace(HELIX, ats="greenhouse")  # it says greenhouse, and it is at ashby
+    found = look_elsewhere(moved, fetcher)
+    assert found.company == HELIX and found.total == check_board(HELIX, fetcher).total
+    assert yaml_line(found).startswith('  - {name: "Helix AI", ats: ashby, slug: helixai, ')
+    assert look_elsewhere(GHOST, fetcher) is None
 
 
 def test_qualifies():
@@ -63,6 +80,12 @@ def test_candidates_file_is_valid_and_disjoint(root):
     raw = yaml.safe_load((root / "companies.candidates.yaml").read_text(encoding="utf-8"))
     for entry in raw["companies"]:  # every candidate cites where its slug came from
         assert "https://" in entry["notes"], entry["name"]
+
+
+def test_the_guide_says_how_many_boards_there_are(root):
+    boards = load_companies(root / "companies.yaml")
+    assert f"**{len(boards)} boards**" in (root / "docs" / "usage.md").read_text(encoding="utf-8")
+    assert len({(c.ats, c.slug.lower()) for c in boards}) == len(boards)
 
 
 def test_removed_boards_are_gone(root):

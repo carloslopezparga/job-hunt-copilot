@@ -9,6 +9,7 @@ from jobhunt.models import Job
 from jobhunt.profile import AvailabilityWindow
 from jobhunt.scoring import (
     EXCLUDED_CAP,
+    HARD_CAP,
     VISA_CAP,
     dedup_key,
     deduplicate,
@@ -221,6 +222,27 @@ def test_dedup_key_ignores_punctuation_and_case():
     a = make_job(title="ML Research Intern, Summer 2027", location="Zurich, Switzerland")
     b = make_job(title="ml research intern - summer 2027", location="Zurich", external_id="2")
     assert dedup_key(a) == dedup_key(b)
+
+
+def test_the_city_of_a_duplicate_is_a_city():
+    """Some boards write "Hybrid" as the place, and the city among the offices."""
+
+    def key(*places: str) -> str:
+        return dedup_key(make_job(location=places[0], locations=list(places)))
+
+    assert key("Hybrid", "Austin, TX") != key("Hybrid", "London, UK")
+    assert key("Hybrid", "London, UK") == key("London")
+    assert key("Remote", "Spain") != key("Remote", "Canada")
+    assert key("Remote", "Remote") == key("Remote") and key("") == key("", "")
+
+
+def test_a_posting_in_a_language_you_do_not_speak(profile):
+    german = (
+        "Wir suchen eine Person mit Leidenschaft für Daten. Du arbeitest mit dem Team an der "
+        "Analyse und unterstützt uns bei den Projekten für die Kunden. "
+    ) * 4
+    result = score_job(make_job(description=german), profile, TODAY)
+    assert result.score <= HARD_CAP and result.caps == ["written in German (not in profile at B2+)"]
 
 
 def test_deduplicate_keeps_latest_and_same_uid_once():

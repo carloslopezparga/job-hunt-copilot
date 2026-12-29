@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import threading
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import yaml
 
@@ -37,6 +41,7 @@ __all__ = [
     "SourceError",
     "discover",
     "load_companies",
+    "read_boards",
 ]
 
 
@@ -73,16 +78,54 @@ class DiscoveryResult:
     counts: dict[str, int] = field(default_factory=dict)  # company name -> jobs found
 
 
-def discover(companies: list[Company], fetcher: Fetcher) -> DiscoveryResult:
+def read_boards(
+    companies: list[Company],
+    fetcher: Fetcher,
+    on_board: Callable[[Company], None] = lambda company: None,
+) -> list[list[Job] | SourceError]:
+    """What each board answers: its postings, or why they could not be read.
+
+    Each provider has its own queue, so that none gets two requests at a time and nobody waits
+    for the others. ``on_board`` is told of every board that is done.
+    """
+    answers: dict[int, list[Job] | SourceError] = {}
+    queues: dict[str, list[tuple[int, Company]]] = {}
+    for i, company in enumerate(companies):
+        host = urlsplit(SOURCES[company.ats](fetcher).board_url(company)).netloc
+        queues.setdefault(host, []).append((i, company))
+    stop = threading.Event()
+
+    def read(queue: list[tuple[int, Company]]) -> None:
+        for i, company in queue:
+            if stop.is_set():
+                return
+            try:
+                answers[i] = SOURCES[company.ats](fetcher).fetch(company)
+            except SourceError as exc:
+                answers[i] = exc
+            on_board(company)
+
+    with ThreadPoolExecutor(max_workers=max(1, len(queues))) as pool:
+        try:
+            for done in [pool.submit(read, queue) for queue in queues.values()]:
+                done.result()
+        except BaseException:  # Ctrl+C: what is being read ends, and no more
+            stop.set()
+            raise
+    return [answers[i] for i in range(len(companies))]
+
+
+def discover(
+    companies: list[Company],
+    fetcher: Fetcher,
+    on_board: Callable[[Company], None] = lambda company: None,
+) -> DiscoveryResult:
     """Fetch every company's board. One failing board never aborts the run."""
     result = DiscoveryResult()
-    for company in companies:
-        source = SOURCES[company.ats](fetcher)
-        try:
-            jobs = source.fetch(company)
-        except SourceError as exc:
-            result.errors[company.name] = str(exc)
-            continue
-        result.counts[company.name] = len(jobs)
-        result.jobs.extend(jobs)
+    for company, answer in zip(companies, read_boards(companies, fetcher, on_board), strict=True):
+        if isinstance(answer, SourceError):
+            result.errors[company.name] = str(answer)
+        else:
+            result.counts[company.name] = len(answer)
+            result.jobs.extend(answer)
     return result
