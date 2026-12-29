@@ -69,6 +69,40 @@ def _sentence(bullet: str, protected: set[str]) -> str:
     return bullet if first in protected else lower_first(bullet)
 
 
+# Past forms that do not end like the rest: "Built a simulator", «Hice un simulador».
+_IRREGULAR_EN = """
+    became began bought broke brought built came caught chose cut dealt did drew drove fed felt
+    fought found gave got grew had held hit kept knew laid led left lent let lost made meant met
+    oversaw overcame paid put ran read rebuilt redid rewrote rode rose said sat saw sent set shot
+    shut sold sought spent split spoke spread stood struck swept taught thought threw told took
+    understood undertook upheld was went were won wrote
+"""
+_IRREGULAR_ES = """
+    anduve atraje compuse conduje deduje di dije dispuse doy estuve estoy expuse fui he hice
+    impuse induje intervine introduje mantuve obtuve produje propuse pude puse quise reduje
+    retuve sostuve soy supe supuse traduje traje tuve vi vine voy
+"""
+_IRREGULAR = {"en": set(_IRREGULAR_EN.split()), "es": set(_IRREGULAR_ES.split())}
+
+
+def _says_what_you_did(line: str, lang: str) -> bool:
+    """Whether a line of the CV can follow an "I": "Built…" can, "Responsible for…" cannot."""
+    words = re.findall(r"[^\W\d_]+", line.lower())
+    while words and (words[0].endswith("ly") if lang == "en" else words[0] in ("me", "les", "lo")):
+        words = words[1:]  # "Successfully led", «Me encargué»
+    if not words:
+        return False
+    first, second = words[0], words[1] if len(words) > 1 else ""
+    if first in _IRREGULAR[lang]:
+        return True
+    if lang == "en":
+        return first.endswith("ed") or (first in ("co", "re") and _says_what_you_did(second, lang))
+    if first.endswith(("é", "í")):
+        return True
+    # «Coordino el equipo» is what somebody does; «Desarrollo de una web» is not
+    return first.endswith("o") and second not in ("de", "del", "a", "al", "en", "y")
+
+
 def _language_phrase(tp: TailoredProfile) -> str:
     parts = []
     for lang in tp.languages:
@@ -158,6 +192,18 @@ def render_letter(tp: TailoredProfile) -> Letter:
             warnings.append(
                 f"cover letter has {words} words (> {LETTER_MAX_WORDS}): shorten long bullets "
                 "or motivations in profile.yaml, or trim it by hand."
+            )
+    told = [
+        *context["exp_bullets"][:2],
+        context["other_exp_bullet"],
+        *context["project_bullets"][:2],
+    ]
+    for line in dict.fromkeys(told):
+        if line and line in body and not _says_what_you_did(line, tp.lang):
+            example = "Built…, Led…" if tp.lang == "en" else "Desarrollé…, Coordiné…"
+            warnings.append(
+                f'the cover letter does not read well at "{line[:60]}": in profile.yaml, start '
+                f"that line with what you did ({example})"
             )
     greeting = _GREETING[tp.lang].format(company=tp.job.company)
     text = f"{greeting}\n\n{body}\n\n{_SIGNOFF[tp.lang]}\n{tp.full_name}\n"

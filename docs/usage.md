@@ -191,7 +191,7 @@ Each job gets a folder like `output/0012-company-role/`:
 - `cover_letter_en.txt`: 150–200 words built from your degree, your latest experience (or another one that says clearly more to that job), the best-matching project, skills, languages, sector motivation and availability window
 - `linkedin_note_en.txt`: ≤ 300-character connection note with a `[Name]` placeholder for you to fill in
 - `job.md`: the posting, its score, the link to apply **manually**, and a pre-send checklist
-- `warnings.txt`: what the CV leaves out, missing translations, length issues, rejected LLM edits… (only if any)
+- `warnings.txt`: what the CV leaves out, lines of your profile that do not read well after an "I", missing translations, length issues, rejected LLM edits… (only if any)
 
 ### Optional LLM polishing
 
