@@ -167,7 +167,7 @@ chat id: [docs/telegram-bot.md → Set it up](docs/telegram-bot.md#set-it-up).
 | [Windows Task Scheduler](docs/windows-task-scheduler.md) | Daily `jobhunt run` without the bot (*Programador de tareas*), step by step and in PowerShell |
 | [Project layout](docs/project-layout.md) | What every file and module does |
 | [Limitations and ethics](docs/limitations-and-ethics.md) | Known limits of the heuristics, and how to use the tool fairly |
-| [Design assets](.design/README.md) | Design tokens and how to rebuild the banner |
+| [Design](.design/DESIGN.md) | The colours, the type and the rules of the report, and why the CV stays plain |
 
 ## License
 
