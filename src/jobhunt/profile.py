@@ -162,6 +162,7 @@ class Preferences:
     locations: LocationPrefs = field(default_factory=LocationPrefs)
     availability: list[AvailabilityWindow] = field(default_factory=list)
     application_languages: list[str] = field(default_factory=lambda: ["en"])
+    cv_pages: int = 1
 
 
 @dataclass
@@ -269,6 +270,12 @@ def _parse_run_filter(value: Any) -> RunFilter:
         remote_only=bool(raw.get("remote_only", default.remote_only)),
         tiers=tiers,
     )
+
+
+def _pages(value: Any) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < 1:
+        raise ProfileError("preferences.cv_pages must be a whole number of pages, 1 or more")
+    return value
 
 
 def parse_profile(data: dict[str, Any]) -> Profile:
@@ -414,6 +421,7 @@ def parse_profile(data: dict[str, Any]) -> Profile:
             prefs_raw.get("application_languages", ["en"]), "preferences.application_languages"
         )
         or ["en"],
+        cv_pages=_pages(prefs_raw.get("cv_pages", 1)),
     )
 
     scoring_raw = _as_dict(data.get("scoring"), "scoring")

@@ -20,11 +20,12 @@
   - [`pipeline.py`](../src/jobhunt/pipeline.py): discover/score/prepare steps, re-scoring, location filters
   - [`bot.py`](../src/jobhunt/bot.py): Telegram bot: commands, buttons, daily search
   - [`tracker.py`](../src/jobhunt/tracker.py): SQLite states, history, follow-ups, run markers, CSV
-  - [`generator/`](../src/jobhunt/generator/): tailoring, letters (Jinja2), cv_pdf (reportlab), llm (optional)
+  - [`generator/`](../src/jobhunt/generator/): tailoring, letters (Jinja2), cv_pdf (reportlab, with its font in `fonts/`), llm (optional)
   - [`shortlist.py`](../src/jobhunt/shortlist.py), [`notify.py`](../src/jobhunt/notify.py): markdown shortlist, Telegram
   - [`report.py`](../src/jobhunt/report.py), [`templates/`](../src/jobhunt/templates/): the HTML page of `jobhunt report`: template, styles, script and font
   - [`cli.py`](../src/jobhunt/cli.py): Typer commands
 - [`scripts/make_demo.py`](../scripts/make_demo.py): writes docs/demo again
+- [`scripts/cv_fonts.py`](../scripts/cv_fonts.py): makes the font of the CV again
 - [`scripts/web_data.py`](../scripts/web_data.py): the scoring rules as JSON, for the page that scores a posting live
 - [`tests/`](../tests/): pytest suite + JSON fixtures in tests/fixtures/
 - [`docs/demo/`](../docs/demo/): what a run leaves behind, with fictional postings and candidate

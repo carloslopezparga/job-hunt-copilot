@@ -13,7 +13,7 @@ from pathlib import Path
 
 import yaml
 
-from jobhunt.generator.cv_pdf import render_cv_pdf
+from jobhunt.generator.cv_pdf import left_out_characters, render_cv_pdf
 from jobhunt.generator.letters import (
     LETTER_MAX_WORDS,
     LETTER_MIN_WORDS,
@@ -206,7 +206,17 @@ def prepare_application(
     )
     result.note_chars = len(note)
 
-    result.files["cv"] = render_cv_pdf(tp, directory / f"cv_{lang}.pdf")
+    result.files["cv"] = directory / f"cv_{lang}.pdf"
+    allowed = profile.preferences.cv_pages
+    cv = render_cv_pdf(tp, result.files["cv"], max_pages=allowed)
+    room = "one page" if allowed == 1 else f"{allowed} pages"
+    if cv.left_out:
+        result.warnings.append(f"CV: to fit {room}, it leaves out:")
+        result.warnings += [f"  - {text}" for text in cv.left_out]
+    elif cv.pages > allowed:
+        result.warnings.append(f"CV: it takes {cv.pages} pages, and there is no way to fit {room}")
+    if unknown := left_out_characters(tp):
+        result.warnings.append(f"CV: its font has no {' '.join(unknown)}, so they are left out")
     result.files["cover_letter"] = directory / f"cover_letter_{lang}.txt"
     result.files["cover_letter"].write_text(letter_text, encoding="utf-8")
     result.files["linkedin_note"] = directory / f"linkedin_note_{lang}.txt"

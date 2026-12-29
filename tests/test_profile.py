@@ -50,6 +50,8 @@ def test_a_profile_in_another_encoding_says_so(tmp_path):
         (lambda d: d.update(education=[]), "education"),
         (lambda d: d["preferences"].update(sectors=["crypto"]), "unknown sector"),
         (lambda d: d["preferences"]["availability"][0].update(end="2020-01-01"), "end is before"),
+        (lambda d: d["preferences"].update(cv_pages=0), "cv_pages"),
+        (lambda d: d["preferences"].update(cv_pages="one"), "cv_pages"),
         (lambda d: d["scoring"]["weights"].update(role=-1), "non-negative"),
     ],
 )

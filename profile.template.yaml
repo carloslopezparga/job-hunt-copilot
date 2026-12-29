@@ -159,6 +159,8 @@ preferences:
       remote_only: false
   # Languages you apply in. The first one is the default.
   application_languages: [en, es]
+  # The CV fits one page: what matters least for each job stays out, and you are told what it was.
+  # cv_pages: 2
 
 # Optional: tune the scoring weights (any subset; values are relative and are
 # normalised to 100).
